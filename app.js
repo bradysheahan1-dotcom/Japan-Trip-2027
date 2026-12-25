@@ -220,16 +220,16 @@ const trSay=()=>canTalk&&tr.out&&talk(tr.out,tr.from==="en"?"ja-JP":"en-US");
 const trMsg=t=>{const e=$("#trmsg");if(e)e.innerHTML=t};
 async function translate(text){
   clearTimeout(trWait);text=text.trim();if(!text)return;const from=tr.from,no=++trNo;tr.text=text;tr.out="";$("#trout").innerHTML="";trMsg("Translating…");
-  const p=from==="en"&&T.phrases.find(p=>same(p[0])===same(text)&&!p[1].startsWith("＿"));let out=p?p[1]:"";
+  const p=from==="en"&&T.phrases.find(p=>same(p[0])===same(text)&&!p[1].startsWith("＿"));let out=p?p[1]:"",full=false;
   if(!out)try{
     const ask=()=>fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair="+(from==="en"?"en|ja":"ja|en"),{signal:AbortSignal.timeout?.(12000)});
     let r=await ask();if(r.status===429){await new Promise(f=>setTimeout(f,1500));r=await ask()}
-    const j=await r.json();if(r.ok&&+j.responseStatus===200&&!j.quotaFinished)out=new DOMParser().parseFromString(String(j.responseData?.translatedText||""),"text/html").body.textContent.trim();
+    const j=await r.json();full=r.status===429||+j.responseStatus===429;if(r.ok&&+j.responseStatus===200&&!j.quotaFinished)out=new DOMParser().parseFromString(String(j.responseData?.translatedText||""),"text/html").body.textContent.trim();
   }catch{}
   if(no!==trNo||from!==tr.from)return;
   tr.out=out;const o=$("#trout");if(!o)return;
   o.innerHTML=trOut();
-  trMsg(out?"":`${navigator.onLine?"The free service did not answer.":"You are offline."} <a target="_blank" rel="noopener" href="${esc(gLink())}">Use Google Translate</a>, which also works offline if you download Japanese in it.`);
+  trMsg(out?"":`${navigator.onLine?full?"The free translation service has hit its limit for today.":"The free translation service did not answer.":"You are offline. Google Translate still works if you saved Japanese in it."}<a class="btn main wide" target="_blank" rel="noopener" href="${esc(gLink())}">Open in Google Translate</a><span class="dim">Your words are already filled in.</span>`);
   trSay()}
 function listen(){
   // Some phones never report that listening ended, so a tap on stop and a timer both end it here.
