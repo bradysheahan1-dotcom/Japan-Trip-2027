@@ -15,7 +15,8 @@ if(!rate||!(rate.yen>0)||(!rate.manual&&rate.date<T.rate.date))rate={...T.rate};
 const yen=n=>"¥"+Math.round(n).toLocaleString("en-US");
 const usd=n=>"$"+(Math.abs(n)<10&&n%1?n.toFixed(2):Math.round(n).toLocaleString("en-US"));
 const num=s=>+String(s).replace(/,/g,"");
-const both=t=>esc(t).replace(/(C?)([¥$])([\d,]*\d)(?:–[¥$]?([\d,]*\d))?/g,(m,ca,c,a,b)=>{
+const clock=t=>t.replace(/\b(\d{1,2}):(\d\d)\b(?!\s*[ap]m)/g,(m,h,n)=>+h>23?m:(+h%12||12)+(n==="00"?"":":"+n)+(+h<12?" am":" pm"));
+const both=t=>clock(esc(t)).replace(/(C?)([¥$])([\d,]*\d)(?:–[¥$]?([\d,]*\d))?/g,(m,ca,c,a,b)=>{
   if(ca)return m;
   const f=c==="¥"?x=>usd(num(x)/rate.yen):x=>yen(Math.round(num(x)*rate.yen/100)*100);
   return m+' <span class="usd">('+f(a)+(b?"–"+f(b):"")+")</span>"});
@@ -48,8 +49,8 @@ const maps=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURICompon
 const go=p=>"https://www.google.com/maps/dir/?api=1&travelmode=transit&destination="+encodeURIComponent(p.ja+" "+(p.addr||""));
 const booked=p=>!!hb[p.id]?.booked;
 const tag=p=>p.type!=="stay"?"":p.alt?' <span class="tag">Backup</span>':booked(p)?' <span class="tag good">Booked</span>':' <span class="tag bad">Not booked</span>';
-const item=(p,d)=>`<details class="place"><summary><span><b>${esc(p.name)}</b>${tag(p)}<small>${[p.area&&esc(p.area),p.price&&both(p.price)].filter(Boolean).join(" · ")||both(p.note)}</small></span></summary>
-<div class="more"><p>${both(p.note||"")}</p>${p.addr?`<p class="dim" lang="ja">${esc(p.addr)}</p>`:""}<div class="row"><a class="btn" target="_blank" rel="noopener" href="${esc(maps(p))}">Map</a>${p.ja?`<button data-show="${p.id}">Show in Japanese</button>`:""}${p.tel?`<a class="btn" href="tel:${p.tel}">Call</a>`:""}${p.url?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.url)}">Website</a>`:""}</div>
+const item=(p,d)=>`<details class="place"><summary><span><b>${esc(p.name)}</b>${tag(p)}<small>${[p.area&&esc(p.area),p.price&&both(p.price)].filter(Boolean).join(" · ")||(p.mine?esc:both)(p.note)}</small></span></summary>
+<div class="more"><p>${(p.mine?esc:both)(p.note||"")}</p>${p.addr?`<p class="dim" lang="ja">${esc(p.addr)}</p>`:""}<div class="row"><a class="btn" target="_blank" rel="noopener" href="${esc(maps(p))}">Map</a>${p.ja?`<button data-show="${p.id}">Show in Japanese</button>`:""}${p.tel?`<a class="btn" href="tel:${p.tel}">Call</a>`:""}${p.url?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.url)}">Website</a>`:""}</div>
 <div class="row add">${typeof d==="string"&&plan[d]?.includes(p.id)?`<button data-unplan="${p.id}" data-on="${d}">Take off this day</button>`:p.type==="stay"?"":`<select data-plan="${p.id}" aria-label="Add ${esc(p.name)} to a day"><option value="">Add to a day…</option>${T.days.filter(x=>x.city!=="travel").map(x=>`<option value="${x.d}" ${stopsOn(x).includes(p.id)?"disabled":""}>${fmt(x.d)}, ${T.cities[x.city].en}</option>`).join("")}</select>`}${p.mine?`<button data-drop="${p.id}">Delete</button>`:""}</div></div></details>`;
 const KINDS={see:"Things to do",eat:"Food",night:"Bars and clubs",nintendo:"Nintendo",car:"Cars",stay:"Hotels"};
 const all=()=>T.places.concat(mine);
@@ -57,8 +58,13 @@ const stopsOn=x=>[...x.at,...(plan[x.d]||[])];
 const inCity=(c,k)=>all().filter(p=>p.city===c&&(!k||p.type===k));
 // the stops of the trip, in order: Tokyo appears twice
 const stops=[];T.days.forEach(d=>{const l=stops[stops.length-1];if(l&&l.city===d.city)l.days.push(d);else stops.push({city:d.city,days:[d]})});
-const span=ds=>ds.length>1?fmt(ds[0].d,{month:"short",day:"numeric"})+" to "+fmt(ds[ds.length-1].d,{month:"short",day:"numeric"}):fmt(ds[0].d,{month:"short",day:"numeric"});
-const row=x=>`<button class="day ${x.d===today()?"now":""}" style="--c:${T.cities[x.city].color}" data-open="${x.d}"><span><small>${fmt(x.d,{weekday:"short"})}</small><b>${dt(x.d).getDate()}</b></span><span><b class="t">${esc(x.t)}</b><small>${x.book?"Needs a booking: "+esc(x.book):"Night: "+both(x.night)}</small>${sky(x)?`<small>${sky(x)}</small>`:""}</span></button>`;
+const md=d=>fmt(d,{month:"short",day:"numeric"});
+// a stay runs from the day you arrive to the day you leave, like the hotel dates
+const nights=s=>s.city==="travel"?0:s.days.filter(d=>d.d<T.end).length;
+const span=s=>{const nx=stops[stops.indexOf(s)+1],e=nx&&s.city!=="travel"?nx.days[0].d:s.days[s.days.length-1].d;return md(s.days[0].d)+" to "+md(e)+(nights(s)?`, ${nights(s)} ${nights(s)===1?"night":"nights"}`:"")};
+const steps=x=>{const now=today()===x.d?new Date().getHours()*60+new Date().getMinutes():-1,late=now>=0&&now<300,m=t=>{const[a,b]=t.split(":");return a*60+ +b};let cur=-1;if(now>=0)x.steps.forEach((s,i)=>{if(late||m(s[0])<=now)cur=i});
+  return `<ol class="steps" style="--c:${T.cities[x.city].color}">${x.steps.map((s,i)=>`<li class="${i===cur?"cur":""}"><time>${clock(s[0])}</time><span>${both(s[1])}${i===cur?' <span class="tag">Now</span>':""}</span></li>`).join("")}</ol>${x.rain?`<p class="dim"><b>If it rains:</b> ${both(x.rain)}</p>`:""}`};
+const row=x=>`<button class="day ${x.d===today()?"now":""}" style="--c:${T.cities[x.city].color}" data-open="${x.d}"><span><small>${fmt(x.d,{weekday:"short"})}</small><b>${dt(x.d).getDate()}</b></span><span><b class="t">${esc(x.t)}</b><small>${x.book?"Needs a booking: "+esc(x.book)+"<br>":""}${x.d===T.end?"":"Night: "}${both(x.night)}</small>${sky(x)?`<small>${sky(x)}</small>`:""}</span></button>`;
 const NEAR=[["7-Eleven","セブンイレブン"],["ATM","セブン銀行 ATM"],["Train station","駅"],["Toilets","公衆トイレ"],["Ramen","ラーメン"],["Open late food","居酒屋 深夜営業"],["Pharmacy","薬局"],["Police box","交番"]];
 const near=()=>`<h2>Near me now</h2><div class="chips wrap">${NEAR.map(([n,q])=>`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}">${n}</a>`).join("")}</div>`;
 const due=()=>[...T.book].filter(b=>!done[b.id]).sort((a,b)=>a.by<b.by?-1:1);
@@ -77,14 +83,15 @@ today(){
   const now=today(), inTrip=now>=T.start&&now<=T.end;
   day=day||(inTrip?now:T.start);
   let i=T.days.findIndex(x=>x.d===day);if(i<0)i=0;
-  const x=T.days[i],c=T.cities[x.city],pv=T.days[i-1],nx=T.days[i+1],left=Math.round((dt(T.start)-dt(now))/864e5);
+  const x=T.days[i],c=T.cities[x.city],pv=T.days[i-1],nx=T.days[i+1],left=Math.round((dt(T.fly)-dt(now))/864e5);
   tint(x.city);const at=stopsOn(x),bed=x.at.map(place).find(p=>p?.type==="stay");
   const list=due(),hr=new Date().getHours();
-  const top=left>0&&day===T.start?`<h2>${left} days to go</h2>${list.length?"<p>Next to book</p>"+list.slice(0,3).map(b=>check(b.id,b.what,by(b))).join(""):"<p>Everything on the list is booked.</p>"}<p><a class="btn" href="#book">All bookings and reminders</a></p><h2>First day</h2>`:"";
+  const top=now<T.start&&day===T.start?`<h2>${left} days until you fly</h2>${list.length?"<p>Next to book</p>"+list.slice(0,3).map(b=>check(b.id,b.what,by(b))).join(""):"<p>Everything on the list is booked.</p>"}<p><a class="btn" href="#book">All bookings and reminders</a></p><h2>The night before</h2>`:"";
   return top+`<section class="sign"><div class="top"><div class="ja" lang="ja">${c.ja}</div><div class="en">${c.en}</div><div class="when">${fmt(x.d,{weekday:"long",month:"long",day:"numeric"})}${x.d===now?", today":""}</div></div><div class="band"><i></i></div>
 <div class="ends"><button data-day="${pv?.d||""}" ${pv?"":"disabled"}>‹ ${pv?fmt(pv.d):"Start"}</button><button data-day="${nx?.d||""}" ${nx?"":"disabled"}>${nx?fmt(nx.d):"End"} ›</button></div></section>
-<div class="plan"><div><b>Day</b><span>${both(x.day)}</span></div><div><b>Night</b><span>${both(x.night)}</span></div>${x.book?`<div><b>Ticket</b><span>${esc(x.book)} <span class="dim">must be booked ahead</span></span></div>`:""}${sky(x)?`<div><b>Sky</b><span>${sky(x)}</span></div>`:""}${bed?`<div><b>Sleep</b><span>${esc(bed.name)}${hb[bed.id]?.ref?`<br><span class="dim">Booking ${esc(hb[bed.id].ref)}</span>`:""}</span></div>`:""}</div>
-${day===now&&inTrip&&(hr>=21||hr<5)?`<p class="late">Last trains leave around midnight. First ones start around 5:00.</p>`:""}
+<h2>${esc(x.t)}</h2>${steps(x)}
+<div class="plan">${x.book?`<div><b>Ticket</b><span>${esc(x.book)} <span class="dim">must be booked ahead</span></span></div>`:""}${sky(x)?`<div><b>Sky</b><span>${sky(x)}</span></div>`:""}${bed?`<div><b>Sleep</b><span>${esc(bed.name)}${hb[bed.id]?.ref?`<br><span class="dim">Booking ${esc(hb[bed.id].ref)}</span>`:""}</span></div>`:""}</div>
+${day===now&&inTrip&&(hr>=21||hr<5)?`<p class="late">Last trains leave around midnight. First ones start around 5 am.</p>`:""}
 <div class="quick">${bed?`<a class="btn main" target="_blank" rel="noopener" href="${esc(go(bed))}">Take me to the hotel</a>`:""}${x.city!=="travel"?`${inCity(x.city,"night").length?`<a class="btn" href="#${x.city}-night">Bars and clubs</a>`:""}<a class="btn" href="#${x.city}">More in ${c.en}</a>`:""}</div>
 ${inTrip&&day!==now?'<button data-day="'+now+'">Back to today</button>':""}
 ${at.length?"<h2>Places for this day</h2>"+at.map(place).filter(Boolean).map(p=>item(p,x.d)).join(""):""}
@@ -101,18 +108,21 @@ dates(){
   let h="";
   for(let w=new Date(first);iso(w)<=T.end;w.setDate(w.getDate()+7)){
     const wk=[...Array(7)].map((_,i)=>{const d=new Date(w);d.setDate(d.getDate()+i);return iso(d)}).map(d=>({d,x:T.days.find(x=>x.d===d)}));
-    h+=`<div class="week">${wk.map(({d,x},i)=>x?`<button style="grid-column:${i+1}" class="${d===today()?"now":""}" data-open="${d}" aria-label="${fmt(d,{weekday:"long",month:"long",day:"numeric"})}, ${T.cities[x.city].en}: ${esc(x.t)}${x.book?", needs a booking":""}">${dt(d).getDate()}${x.book?"<i></i>":""}</button>`:`<span style="grid-column:${i+1}" class="off">${dt(d).getDate()}</span>`).join("")}`;
+    h+=`<div class="week">${wk.map(({d,x},i)=>x?`<button style="grid-column:${i+1}" class="${d===today()?"now":""}" data-open="${d}" aria-label="${fmt(d,{weekday:"long",month:"long",day:"numeric"})}, ${T.cities[x.city].en}: ${esc(x.t)}${x.book?", needs a booking":""}"><span>${d===T.start||d.endsWith("-01")?`<small>${fmt(d,{month:"short"})}</small>`:""}${dt(d).getDate()}</span>${x.book?"<i></i>":""}</button>`:`<span style="grid-column:${i+1}" class="off">${dt(d).getDate()}</span>`).join("")}`;
     for(let i=0;i<7;){const x=wk[i].x;if(!x){i++;continue}let n=1;while(wk[i+n]?.x?.city===x.city)n++;h+=`<span class="run" style="grid-column:${i+1}/span ${n};background:${T.cities[x.city].color}">${x.city==="travel"?"Travel":T.cities[x.city].en}</span>`;i+=n}
     h+="</div>"}
-  return `<h2>May and June 2027</h2><div class="week names">${"SMTWTFS".split("").map(x=>`<span>${x}</span>`).join("")}</div>${h}<p class="dim"><i class="dot"></i> needs a ticket or booking. Tap a date to open it.</p>`+
-  stops.map(s=>`<h2>${T.cities[s.city].en} <span class="dim">${span(s.days)}</span></h2>${s.days.map(row).join("")}`).join("")},
+  return `<h2>May and June 2027</h2><div class="week names">${"SMTWTFS".split("").map(x=>`<span>${x}</span>`).join("")}</div>${h}<p class="dim">Tap a date to open it. The color is where you sleep that night. <i class="dot"></i> means it needs a ticket.</p>
+<h2>Key dates</h2><table><tbody>${[["Flight out",T.fly,"12:20"],["Land in Tokyo","2027-05-28","14:30"],["GT-R drive","2027-06-02"],["Fuji race weekend","2027-06-04"],["Nintendo Museum","2027-06-07"],["Hot spring inn","2027-06-08"],["Universal Studios","2027-06-10"],["Coffin hotel","2027-06-18"],["Flight home",T.end,"10:55"]].map(([n,d,h])=>`<tr><td>${n}</td><td><b>${fmt(d)}</b>${h?", "+clock(h):""}</td></tr>`).join("")}</tbody></table>
+<details><summary>Booking deadlines before you go (${due().length} left)</summary>${due().map(b=>check(b.id,b.what,by(b))).join("")}<p><a class="btn" href="#book">Add them to my calendar</a></p></details>
+<h2>Every day</h2><p class="dim">Tap a day for the full plan. Times are suggestions, so go by your tickets.</p><p><button id="allopen">Open all days</button></p>`+
+  stops.map(s=>`<h2>${T.cities[s.city].en} <span class="dim">${span(s)}</span></h2>${s.days.map(x=>`<details class="full" style="--c:${T.cities[x.city].color}" ${x.d===today()?"open":""}><summary><span class="num"><small>${fmt(x.d,{weekday:"short"})}</small><b>${dt(x.d).getDate()}</b></span><span><b class="t">${esc(x.t)}</b><small>${x.book?"Needs a booking: "+esc(x.book)+"<br>":""}${x.d===T.end?"":"Night: "}${both(x.night)}</small>${sky(x)?`<small>${sky(x)}</small>`:""}</span></summary>${steps(x)}${dnote[x.d]?`<p><b>Our notes:</b> ${esc(dnote[x.d])}</p>`:""}<p><button data-open="${x.d}">Open this day with maps</button></p></details>`).join("")}`).join("")},
 cities(){
   const now=today(),seen=new Set();
   return `<h2>Where are you?</h2><input id="find" type="search" placeholder="Search bars, food, sights, hotels" aria-label="Search all places" autocomplete="off"><div id="found"></div><div id="line" class="line">${stops.filter(s=>s.city!=="travel").map(s=>{const c=T.cities[s.city],here=s.days.some(d=>d.d===now);const back=seen.has(s.city);seen.add(s.city);
-  return `<a href="#${s.city}" style="--c:${c.color}" class="${here?"here":""}"><i></i><span><b>${c.en}</b> <span lang="ja">${c.ja}</span>${here?' <span class="tag">You are here</span>':""}<small>${span(s.days)}. ${back?"Second stay, for shopping and a last night out":esc(c.about)}</small></span></a>`}).join("")}</div>${near()}`},
+  return `<a href="#${s.city}" style="--c:${c.color}" class="${here?"here":""}"><i></i><span><b>${c.en}</b> <span lang="ja">${c.ja}</span>${here?' <span class="tag">You are here</span>':""}<small>${span(s)}. ${back?"Second stay, for shopping and a last night out":esc(c.about)}</small></span></a>`}).join("")}</div>${near()}`},
 city(c){
-  const C=T.cities[c],ds=T.days.filter(d=>d.city===c),mine=stops.filter(s=>s.city===c);tint(c);
-  return `<a class="back" href="#cities">‹ All cities</a><section class="sign"><div class="top"><div class="ja" lang="ja">${C.ja}</div><div class="en">${C.en}</div><div class="when">${mine.map(s=>span(s.days)).join(", then ")}</div></div><div class="band"><i></i></div></section>
+  const C=T.cities[c],ds=T.days.filter(d=>d.city===c),stay=stops.filter(s=>s.city===c);tint(c);
+  return `<a class="back" href="#cities">‹ All cities</a><section class="sign"><div class="top"><div class="ja" lang="ja">${C.ja}</div><div class="en">${C.en}</div><div class="when">${stay.map(span).join(", then ")}</div></div><div class="band"><i></i></div></section>
 <div class="tiles">${Object.entries(KINDS).map(([k,n])=>{const m=inCity(c,k).length;return m?`<a href="#${c}-${k}"><b>${n}</b><span>${m}</span></a>`:""}).join("")}</div>
 <h2>Our days here</h2>${ds.map(row).join("")}
 <h2>Add your own place</h2><form class="spend" id="own" data-city="${c}"><input id="on" class="wide" placeholder="Name" aria-label="Name" maxlength="80" required autocomplete="off"><select id="ot" class="wide" aria-label="Type">${Object.entries(KINDS).filter(([k])=>k!=="stay").map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select><input id="oo" class="wide" placeholder="Note (optional)" aria-label="Note" maxlength="300" autocomplete="off"><input id="oj" class="wide" placeholder="Name in Japanese, for drivers (optional)" aria-label="Name in Japanese" maxlength="80" autocomplete="off"><button class="main wide">Add place</button></form>`},
@@ -120,7 +130,7 @@ kind(c,k){
   const list=inCity(c,k);tint(c);const areas=k==="night"&&list.length>4?[...new Set(list.map(p=>p.area))]:null;
   return `<a class="back" href="#${c}">‹ ${T.cities[c].en}</a><h2>${KINDS[k]} in ${T.cities[c].en}</h2><div class="chips">${Object.entries(KINDS).filter(([x])=>inCity(c,x).length).map(([x,n])=>`<a class="btn" href="#${c}-${x}" ${x===k?'aria-current="true"':""}>${n}</a>`).join("")}</div>`+
   (areas?areas.map(a=>`<h3 class="area">${esc(a)}</h3>`+list.filter(p=>p.area===a).map(p=>item(p)).join("")).join(""):list.map(p=>item(p)).join(""))+
-  (k==="night"?'<p class="dim">Trains stop around midnight and restart around 5:00. Never follow someone who approaches you on the street.</p>':"")},
+  (k==="night"?'<p class="dim">Trains stop around midnight and restart around 5 am. Never follow someone who approaches you on the street.</p>':"")},
 hotels(){
   const st=T.places.filter(p=>p.in).sort((a,b)=>a.in<b.in?-1:1),alt=T.places.filter(p=>p.alt),n=p=>Math.round((dt(p.out)-dt(p.in))/864e5),sum=st.reduce((t,p)=>t+(hb[p.id]?.paid||p.yen*n(p)),0),ok=st.filter(booked).length;
   const soon=st.filter(p=>booked(p)&&hb[p.id].free>=today()).sort((a,b)=>hb[a.id].free<hb[b.id].free?-1:1)[0];
@@ -210,6 +220,7 @@ main.addEventListener("click",e=>{
   else if(d.show){const p=place(d.show);showCard(`<div class="ask" lang="ja">ここへ行きたいです。お願いします。</div><div class="jn" lang="ja">${esc(p.ja)}</div>${p.addr?`<div class="ja2" lang="ja">${esc(p.addr.replace(/-/g,"\u2011"))}</div>`:""}${p.tel?`<div class="ja2">${p.tel}</div>`:""}<div class="en2">I would like to go here, please.<br>${esc(p.name)}</div>`,"ここへ行きたいです。お願いします。"+p.ja)}
   else if(d.phrase){const p=T.phrases[d.phrase];showCard(`<div class="jn" lang="ja">${p[1]}</div><div class="en2">${p[0]}<br>${p[2]}</div>`,p[1])}
   else if(d.del){if(b.dataset.sure){spend=spend.filter(s=>s.id!==d.del);save("spend",spend);draw(true)}else{b.dataset.sure=1;b.textContent="Tap again"}}
+  else if(b.id==="allopen"){const l=[...document.querySelectorAll(".full")],o=l.some(x=>!x.open);l.forEach(x=>x.open=o);b.textContent=o?"Close all days":"Open all days"}
   else if(d.unplan){plan[d.on]=(plan[d.on]||[]).filter(i=>i!==d.unplan);save("plan",plan);draw(true)}
   else if(d.drop){if(!d.sure){d.sure=1;b.textContent="Tap again to delete";return}mine=mine.filter(p=>p.id!==d.drop);for(const k in plan)plan[k]=plan[k].filter(i=>i!==d.drop);save("mine",mine);save("plan",plan);draw(true)}
   else if(b.id==="settle"){const n=Math.round(spend.reduce((a,s)=>a+(s.settle||(s.split==="both"?s.yen/2:s.split==="friend"?-s.yen/2:0)),0));spend.push({id:Date.now()+"",yen:0,cat:"Other",note:(n>0?"Friend paid you back ":"You paid your friend back ")+yen(Math.abs(n)),date:today(),settle:-n});save("spend",spend);draw(true)}
