@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.13",
+  version: "2026-12-25.14",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
@@ -17,10 +17,10 @@ window.TRIP = {
   },
   // book = needs a ticket. steps = [start time in 24-hour form, what, place id]. Times are suggestions.
   days: [
-    { d:"2027-05-26", t:"Pack the car", city:"travel", day:"Work as normal, then pack the car. You leave at 5:30 tomorrow morning", night:"Home, early night", at:[],
-      steps:[["17:00", "Check your bags: passport, licence, driving permit, credit card, chargers"], ["18:00", "Fill up with gas. Put your registration, insurance card, parking booking and charged jump pack in the car"], ["19:00", "Open this app in airplane mode once to be sure it works"], ["21:00", "Set two alarms and go to bed"]] },
+    { d:"2027-05-26", t:"Pack the car", city:"travel", day:"Work as normal, then pack the car. You leave at 4:30 tomorrow morning", night:"Home, early night", at:[],
+      steps:[["17:00", "Check your bags: passport, licence, driving permit, credit card, chargers"], ["18:00", "Fill up with gas. Put your registration, insurance card, parking booking and charged jump pack in the car"], ["19:00", "Open this app in airplane mode once to be sure it works"], ["20:30", "Set two alarms and go to bed"]] },
     { d:"2027-05-27", t:"Drive to Toronto and fly", city:"travel", day:"Drive to Skyway Park, then flight ZG019 at 12:20 from Pearson Terminal 3. Check-in closes 11:20", night:"On the plane", at:[],
-      steps:[["5:15", "Check the border waits and pick the fastest bridge"], ["5:30", "Leave Buffalo. This leaves room for the border and Toronto rush hour"], ["8:30", "Park at Skyway Self Park, 7855 Finch Ave W. Take a photo of the car and your spot, and keep your keys"], ["8:45", "Free shuttle to Terminal 3"], ["9:15", "Get to Terminal 3. Carry-on must be under 7 kg"], ["11:20", "Check-in closes"], ["12:20", "Flight ZG019 leaves. Bring food or buy it on board"], ["18:00", "Try to sleep on the plane, so you are awake for the first night"]] },
+      steps:[["4:15", "Check the border waits and pick the fastest bridge"], ["4:30", "Leave Buffalo. This leaves about two spare hours for the border and Toronto rush hour"], ["7:30", "Park at Skyway Self Park, 7855 Finch Ave W. Take a photo of the car and your spot, and keep your keys"], ["7:45", "Free shuttle to Terminal 3"], ["8:15", "Get to Terminal 3 and eat breakfast. Carry-on must be under 7 kg"], ["11:20", "Check-in closes"], ["12:20", "Flight ZG019 leaves. Bring food or buy it on board"], ["18:00", "Try to sleep on the plane, so you are awake for the first night"]] },
     { d:"2027-05-28", t:"Land in Tokyo", city:"tokyo", day:"Land at Narita Terminal 1 at 14:30. Buy a Suica card, then train to Shinjuku", night:"Ramen, then Golden Gai if you are awake", at:["nagi", "golden-gai", "h-shinjuku"],
       steps:[["14:30", "Land at Narita Terminal 1. Show your Visit Japan Web QR code"], ["15:30", "Buy a plastic Welcome Suica card and take out some yen"], ["16:00", "Skyliner plus a JR train to Shinjuku, ¥2,670–¥2,840", "h-shinjuku"], ["18:00", "Check in and use the hotel bath"], ["19:30", "Ramen at Nagi", "nagi"], ["21:00", "A drink in Golden Gai if you are awake", "golden-gai"]] },
     { d:"2027-05-29", t:"NISMO, then pub crawl", city:"tokyo", day:"NISMO Omori Factory, open weekends 10:00–17:00", night:"Roppongi pub crawl with club entry", book:"Pub crawl", at:["nismo", "chains", "tocho", "pubcrawl", "h-shinjuku"],
@@ -176,7 +176,7 @@ window.TRIP = {
     { id:"b-usj", by:"2027-04-09", what:"Universal Studios for Thursday June 10", note:"Buy early, prices can go up after sales open. If you want an Express Pass, pick one that names Nintendo World." },
     { id:"b-idp", by:"2027-04-30", what:"International Driving Permit from AAA", note:"$20 and two passport photos. You cannot get one in Japan." },
     { id:"b-sky", by:"2027-05-16", what:"Shibuya Sky sunset ticket for May 31", note:"On sale at 11 am in Buffalo on May 16." },
-    { id:"b-park", by:"2027-04-30", what:"Skyway Self Park in Toronto, May 27 to June 19", note:"About $118–$132 for the car. Choose Self Park. Ask about free cancellation, cameras, and what they do if your battery is dead. Phone 1-800-474-3820." },
+    { id:"b-park", by:"2027-04-30", what:"Skyway Self Park in Toronto, May 27 to June 19", note:"About $118–$132 for the car. Choose Self Park. Ask about free cancellation, cameras, an early morning shuttle, and what they do if your battery is dead. Phone 1-800-474-3820." },
     { id:"b-crawl", by:"2027-05-16", what:"Pub crawl for May 29 and food tour for May 30", note:"" },
     { id:"b-teamlab", by:"2027-05-16", what:"teamLab for Thursday June 3", note:"Timed tickets sell out days ahead." },
     { id:"b-ins", by:"2027-04-30", what:"Travel medical insurance for each of you", note:"Often about $30–$60 for three weeks. Get medical, evacuation and trip delay cover. Read what it leaves out, such as alcohol and driving." },
