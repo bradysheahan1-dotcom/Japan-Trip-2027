@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.12",
+  version: "2026-12-25.13",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
@@ -200,7 +200,7 @@ window.TRIP = {
   pack: [
     ["p-pass","Passport"],["p-lic","Original US licence and the paper driving permit"],["p-card","Real credit card, not debit, for the GT-R"],["p-cash","Some cash, plus a low-limit card for nights out"],
     ["p-esim","eSIM installed before the flight"],["p-map","Offline maps for Tokyo, Osaka and Kyoto saved"],["p-tr","Japanese saved for offline use in your translate app"],["p-bank","Power bank, 100 Wh or less, two at most"],
-    ["p-med","Medicine in its original box. No Adderall, it is illegal in Japan"],["p-air","This app opened once in airplane mode as a test"],["p-ear","Earplugs for the pod night"],["p-jump","Charged jump pack, left in the car and not taken on the plane"],["p-mmr","Both measles (MMR) shots checked, at least a month before"],["p-car","Car registration and insurance card"],["p-7kg","Carry-on under 7 kg going out"]
+    ["p-med","No Sudafed, Vicks inhalers, CBD or THC. They can get you arrested in Japan. Buy cold medicine there"],["p-air","This app opened once in airplane mode as a test"],["p-ear","Earplugs for the pod night"],["p-jump","Charged jump pack, left in the car and not taken on the plane"],["p-mmr","Both measles (MMR) shots checked, at least a month before"],["p-car","Car registration and insurance card"],["p-7kg","Carry-on under 7 kg going out"]
   ],
   // English, Japanese, romaji, group, how it sounds, when to use it
   phrases: [
