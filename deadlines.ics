@@ -196,6 +196,27 @@ TRIGGER:PT9H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:b-park@japan-trip
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270430
+DTEND;VALUE=DATE:20270501
+SUMMARY:Japan: Skyway Self Park in Toronto\, May 27 to June 19
+DESCRIPTION:About $118–$132 for the car. Choose Self Park. Ask about fr
+ ee cancellation\, cameras\, and what they do if your battery is dead. Ph
+ one 1-800-474-3820.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Skyway Self Park in Toronto\, May 27 to June 19
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Skyway Self Park in Toronto\, May 27 to June 19
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:b-crawl@japan-trip
 DTSTAMP:20261225T000000Z
 DTSTART;VALUE=DATE:20270516

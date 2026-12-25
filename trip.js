@@ -1,11 +1,11 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.9",
+  version: "2026-12-25.10",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
-  budget: 559000, // yen per person
+  budget: 555000, // yen per person
   cities: {
     travel:  { about: "Getting there", en: "Travel day", ja: "移動日", color: "#5b5f66" },
     tokyo:   { geo:[35.69,139.7], about: "Nightlife, Nintendo, PokéPark and the GT-R drive", en: "Tokyo", ja: "東京", color: "#2e8b3d" },
@@ -17,10 +17,10 @@ window.TRIP = {
   },
   // book = needs a ticket. steps = [start time in 24-hour form, what, place id]. Times are suggestions.
   days: [
-    { d:"2027-05-26", t:"Night before: bus to Toronto", city:"travel", day:"Bus from Buffalo to Toronto, about 4 hours, $14–$35", night:"Hotel near Pearson airport", at:[],
-      steps:[["14:00", "Check your bags: passport, licence, driving permit, credit card, chargers"], ["16:00", "Bus from Buffalo to Toronto, about 4 hours with the border. $14–$35"], ["20:00", "Check in near Pearson airport and eat"], ["21:00", "Open this app in airplane mode once to be sure it works"]] },
-    { d:"2027-05-27", t:"Fly to Tokyo", city:"travel", day:"Flight ZG019 leaves 12:20 from Pearson Terminal 3. Check-in closes 11:20", night:"On the plane", at:[],
-      steps:[["9:00", "Get to Pearson Terminal 3. Carry-on must be under 7 kg"], ["11:20", "Check-in closes"], ["12:20", "Flight ZG019 leaves. Bring food or buy it on board"], ["18:00", "Try to sleep on the plane, so you are awake for the first night"]] },
+    { d:"2027-05-26", t:"Pack the car", city:"travel", day:"Work as normal, then pack the car. You leave at 5:30 tomorrow morning", night:"Home, early night", at:[],
+      steps:[["17:00", "Check your bags: passport, licence, driving permit, credit card, chargers"], ["18:00", "Fill up with gas. Put your registration, insurance card, parking booking and charged jump pack in the car"], ["19:00", "Open this app in airplane mode once to be sure it works"], ["21:00", "Set two alarms and go to bed"]] },
+    { d:"2027-05-27", t:"Drive to Toronto and fly", city:"travel", day:"Drive to Skyway Park, then flight ZG019 at 12:20 from Pearson Terminal 3. Check-in closes 11:20", night:"On the plane", at:[],
+      steps:[["5:15", "Check the border waits and pick the fastest bridge"], ["5:30", "Leave Buffalo. This leaves room for the border and Toronto rush hour"], ["8:30", "Park at Skyway Self Park, 7855 Finch Ave W. Take a photo of the car and your spot, and keep your keys"], ["8:45", "Free shuttle to Terminal 3"], ["9:15", "Get to Terminal 3. Carry-on must be under 7 kg"], ["11:20", "Check-in closes"], ["12:20", "Flight ZG019 leaves. Bring food or buy it on board"], ["18:00", "Try to sleep on the plane, so you are awake for the first night"]] },
     { d:"2027-05-28", t:"Land in Tokyo", city:"tokyo", day:"Land at Narita Terminal 1 at 14:30. Buy a Suica card, then train to Shinjuku", night:"Ramen, then Golden Gai if you are awake", at:["nagi", "golden-gai", "h-shinjuku"],
       steps:[["14:30", "Land at Narita Terminal 1. Show your Visit Japan Web QR code"], ["15:30", "Buy a plastic Welcome Suica card and take out some yen"], ["16:00", "Skyliner plus a JR train to Shinjuku, ¥2,670–¥2,840", "h-shinjuku"], ["18:00", "Check in and use the hotel bath"], ["19:30", "Ramen at Nagi", "nagi"], ["21:00", "A drink in Golden Gai if you are awake", "golden-gai"]] },
     { d:"2027-05-29", t:"NISMO, then pub crawl", city:"tokyo", day:"NISMO Omori Factory, open weekends 10:00–17:00", night:"Roppongi pub crawl with club entry", book:"Pub crawl", at:["nismo", "chains", "tocho", "pubcrawl", "h-shinjuku"],
@@ -65,8 +65,8 @@ window.TRIP = {
       steps:[["10:00", "Last shopping. Spend ¥5,000 in one shop for the tax refund, with your passport"], ["13:00", "Nissan Heritage Collection if you got a slot, or your rain backup for the GT-R", "zama"], ["17:00", "Pack, and weigh your carry-on"], ["19:30", "Best dinner of the trip, your pick"], ["22:00", "Last night out: ZEROTOKYO or WOMB", "zerotokyo"]], rain:"Shibuya’s department stores connect to the station." },
     { d:"2027-06-18", t:"Ueno, then Narita", city:"narita", day:"Ueno, then train to Narita", night:"Coffin hotel at Narita Airport", at:["ueno", "naritasan", "kawatoyo", "h-capsule"],
       steps:[["10:30", "Check out. Use a big locker at Ueno Station"], ["11:30", "Ameyoko market in Ueno", "ueno"], ["13:30", "Train to Narita city"], ["15:00", "Old street and Naritasan temple", "naritasan"], ["16:30", "Early eel dinner at Kawatoyo. Places close around 17:00 or 18:00", "kawatoyo"], ["19:00", "Train to the airport and your pod by Terminal 2", "h-capsule"]], rain:"Skip the temple and eat at the airport." },
-    { d:"2027-06-19", t:"Fly home", city:"narita", day:"Take the free bus to Terminal 1 by about 7:30. Flight ZG020 leaves 10:55, check-in closes 9:55", night:"Lands in Toronto at 10:05 the same day", at:["narita-t1"],
-      steps:[["7:00", "Up, shower, check out"], ["7:30", "Free bus to Terminal 1", "narita-t1"], ["8:00", "Tax-refund customs check, before you check in"], ["9:55", "Check-in closes"], ["10:55", "Flight ZG020 leaves"], ["22:55", "You land in Toronto at 10:05 the same morning. This is Japan time"]] }
+    { d:"2027-06-19", t:"Fly home", city:"narita", day:"Take the free bus to Terminal 1 by about 7:30. Flight ZG020 leaves 10:55, check-in closes 9:55", night:"Lands in Toronto at 10:05 the same day. Get the car, then explore Canada if you feel rested", at:["narita-t1"],
+      steps:[["7:00", "Up, shower, check out"], ["7:30", "Free bus to Terminal 1", "narita-t1"], ["8:00", "Tax-refund customs check, before you check in"], ["9:55", "Check-in closes"], ["10:55", "Flight ZG020 leaves"], ["22:55", "You land in Toronto at 10:05 the same morning. This is Japan time"], ["23:55", "Back in Toronto: call Skyway on 1-800-474-3820 for the shuttle, then pick up the car. See Help, Car and Toronto"]] }
   ],
   // type: stay, see, eat, night, nintendo, car. ja = what to show a driver. booked = hotel status.
   places: [
@@ -175,6 +175,7 @@ window.TRIP = {
     { id:"b-usj", by:"2027-04-09", what:"Universal Studios for Thursday June 10", note:"Buy early, prices can go up after sales open. If you want an Express Pass, pick one that names Nintendo World." },
     { id:"b-idp", by:"2027-04-30", what:"International Driving Permit from AAA", note:"$20 and two passport photos. You cannot get one in Japan." },
     { id:"b-sky", by:"2027-05-16", what:"Shibuya Sky sunset ticket for May 31", note:"On sale at 11 am in Buffalo on May 16." },
+    { id:"b-park", by:"2027-04-30", what:"Skyway Self Park in Toronto, May 27 to June 19", note:"About $118–$132 for the car. Choose Self Park. Ask about free cancellation, cameras, and what they do if your battery is dead. Phone 1-800-474-3820." },
     { id:"b-crawl", by:"2027-05-16", what:"Pub crawl for May 29 and food tour for May 30", note:"" },
     { id:"b-teamlab", by:"2027-05-16", what:"teamLab for Thursday June 3", note:"Timed tickets sell out days ahead." },
     { id:"b-vjw", by:"2027-05-20", what:"Visit Japan Web entry QR code", note:"Free. Ignore sites that charge." },
@@ -190,13 +191,13 @@ window.TRIP = {
     ["s-kodama", "Slower bullet train, Nagoya to Tokyo", 2100, "easy", "Platt Kodama starts at about ¥9,000 from Monday to Thursday, and yours is a Wednesday. It takes about 2 hours 40 minutes. Book by the day before. You cannot switch trains.", "https://jr-shinkansen.net/en/articles/purakoma/"],
     ["s-kintetsu", "Kintetsu train, Osaka to Nagoya", 1700, "easy", "About ¥4,990 instead of ¥6,700. It leaves from Osaka-Namba, close to your hotel, and takes about 2 hours. A bus is about ¥2,400–¥3,300 and 3 hours.", "https://alittlejapan.com/scenic-trains-kansai/"],
     ["s-arrive", "Airport bus when you land", 950, "easy", "¥1,500 to Tokyo Station, then a short JR ride to Shinjuku. It can get stuck in traffic, so take the train if you are tired.", "https://www.thejapanpro.com/blog/narita-airport-to-tokyo/"],
-    ["s-ride", "Get a ride to and from Pearson", 17000, "big", "Your flight leaves at 12:20, so a morning drop-off skips both the bus and the airport hotel.", ""],
+    ["s-ride", "Get a ride to and from Pearson", 10000, "big", "This skips the parking. Pay for their gas and tolls.", ""],
     ["s-express", "Skip the Universal Express Pass", 12200, "big", "Be at the gate before opening and grab the free Nintendo World timed ticket in the app. Rainy June weekdays are quieter, but entry is not guaranteed.", "https://www.signpostjapan.online/universal-studios-japan-tickets/"]
   ],
   pack: [
     ["p-pass","Passport"],["p-lic","Original US licence and the paper driving permit"],["p-card","Real credit card, not debit, for the GT-R"],["p-cash","Some cash, plus a low-limit card for nights out"],
     ["p-esim","eSIM installed before the flight"],["p-map","Offline maps for Tokyo, Osaka and Kyoto saved"],["p-tr","Japanese saved for offline use in your translate app"],["p-bank","Power bank, 100 Wh or less, two at most"],
-    ["p-med","Medicine in its original box. No Adderall, it is illegal in Japan"],["p-air","This app opened once in airplane mode as a test"],["p-ear","Earplugs for the pod night"],["p-7kg","Carry-on under 7 kg going out"]
+    ["p-med","Medicine in its original box. No Adderall, it is illegal in Japan"],["p-air","This app opened once in airplane mode as a test"],["p-ear","Earplugs for the pod night"],["p-jump","Charged jump pack, left in the car and not taken on the plane"],["p-car","Car registration and insurance card"],["p-7kg","Carry-on under 7 kg going out"]
   ],
   // English, Japanese, romaji, group, how it sounds, when to use it
   phrases: [
@@ -267,6 +268,7 @@ window.TRIP = {
     ["Trains and cards",["iPhone: Welcome Suica Mobile works with Apple Pay.","Pixel 6 bought in the US: it cannot be a Suica card. Buy a plastic Welcome Suica at Narita. It lasts 28 days, and leftover money is not refunded.","Narita to Shinjuku: Skyliner plus a JR train is ¥2,670–¥2,840. The direct Narita Express is about ¥3,330.","Buy bullet train tickets in the smartEX app. You do not need a Japan Rail Pass."]],
     ["GT-R day",["Bring your original licence, passport, the paper 1949 Geneva permit and a real credit card. Photos are refused.","Do not drink at all if you are driving. Passengers can be charged too.","Driving is on the left.","After any crash, call 110. Without a police report, insurance may not pay."]],
     ["Shopping and tax refund",["Spend at least ¥5,000 in a participating shop and show your passport.","You pay the full price, then go through the customs check at Narita before you check in.","Knives go in a checked bag.","Don Quijote’s tourist coupon takes 5% off ¥10,000 or more, on top of the tax refund. Game consoles are left out. Bic Camera’s takes up to 7% off. Look up both coupons before you pay, because they change.","Yodobashi has no tourist coupon."]],
+    ["Car and Toronto",["Skyway Self Park is at 7855 Finch Ave W, not the old Dixon Road address. The phone is answered 24/7: 1-800-474-3820.","You keep your keys. Hide everything in the car, including the jump pack.","If the battery dies, a power trunk may not open. Know how to use the metal key inside your key fob.","Ask your insurer before you go if you are covered in Canada, including while the car is parked.","After you land it will feel like the middle of the night. Do not drive if you are sleepy. Nap or get a room first.","Easy stops: St. Lawrence Market or Kensington Market in Toronto, then Niagara Falls on the way home.","Keep your receipts. Declare what you bought at both borders if asked, and keep shopping out of sight in the car."]],
     ["Phone calls",["Most travel eSIMs are data only, so 110 and 119 may not connect. Keep your US line switched on for emergencies, or ask staff to call."]]
   ]
 };
