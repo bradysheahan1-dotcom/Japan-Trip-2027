@@ -156,9 +156,13 @@ money(){
 ${owe?`<div class="owe"><span><b>${owe>0?"Your friend owes you":"You owe your friend"} ${both(yen(Math.abs(owe)))}</b></span><button id="settle">We settled up</button></div>`:""}
 <form class="spend" id="spend"><input id="sy" inputmode="numeric" placeholder="Yen" aria-label="Amount in yen, the full bill" autocomplete="off" required><select id="sc" aria-label="Type">${cats.map(c=>`<option>${c}</option>`).join("")}</select><select id="sp" class="wide" aria-label="Who paid"><option value="me">Just for me</option><option value="both">I paid for both of us</option><option value="friend">My friend paid for both of us</option></select><input id="sn" class="wide" placeholder="What was it? (optional)" aria-label="Note" autocomplete="off" maxlength="80"><button class="main wide">Add</button></form>
 ${spend.length?`<table><tbody>${Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<tr><td><b>${esc(c)}</b></td><td>${both(yen(n))}</td></tr>`).join("")}</tbody></table><h2>Entries</h2>${[...spend].reverse().map(s=>`<div class="call"><span>${esc(s.note||s.cat)}<br><span class="dim">${fmt(s.date)}${s.settle?"":", "+both(yen(s.yen))}${s.split==="both"?", you paid for both":s.split==="friend"?", friend paid for both":""}</span></span><button data-del="${s.id}">Remove</button></div>`).join("")}<p><button id="copy">Copy list as a backup</button></p>`:""}`},
+speak(){
+  return `<h2>Talk and translate</h2><div id="trbox">${trBox()}</div><h2>Greetings and phrases</h2><p class="dim">${canTalk?"Tap Hear it to listen. ":""}Tap the words to show them full screen. In the sound guide, say every part evenly.</p>`+
+  [...new Set(T.phrases.map(p=>p[3]))].map((g,n)=>`<details ${n<2?"open":""}><summary>${g}</summary>${T.phrases.map((p,i)=>p[3]!==g?"":`<div class="say"><button class="phrase" data-phrase="${i}"><b>${esc(p[0])}</b><span lang="ja">${p[1]}</span><span class="rom">${p[2]}</span>${p[4]?`<small>Sounds like: ${p[4]}</small>`:""}${p[5]?`<small>${p[5]}</small>`:""}</button>${canTalk&&!p[1].startsWith("＿")?`<button data-hear="${i}" aria-label="Hear ${esc(p[0])}">Hear it</button>`:""}</div>`).join("")}</details>`).join("")+
+  `${canTalk?'<p class="dim">No sound? Turn up the volume. Your phone may also need its Japanese voice downloaded, so test this before you fly.</p>':""}`},
 info(){
   return `<h2>Emergency</h2>${T.help.map(h=>`<div class="call"><span><b>${h[0]}</b>${h[2]?`<br><span class="dim">${h[2]}</span>`:""}</span><a class="btn" href="tel:${h[1]}">${h[1]}</a></div>`).join("")}
-<h2>Say it in Japanese</h2><p class="dim">Tap one to show it full screen.</p>${[...new Set(T.phrases.map(p=>p[3]))].map((g,n)=>`<details ${n?"":"open"}><summary>${g}</summary>${T.phrases.map((p,i)=>p[3]!==g?"":`<button class="phrase" data-phrase="${i}"><b>${p[0]}</b><span lang="ja">${p[1]}</span><br><span class="dim">${p[2]}</span></button>`).join("")}</details>`).join("")}
+<p><a class="btn" href="#speak">Japanese greetings and phrases</a></p>
 <h2>Good to know</h2>${T.tips.map(t=>`<details><summary>${t[0]}</summary><ul>${t[1].map(x=>`<li>${both(x)}</li>`).join("")}</ul></details>`).join("")}
 <p><a class="btn" href="#book">Bookings and reminders</a></p>
 <h2>Pack</h2>${T.pack.map(p=>check(p[0],p[1])).join("")}
@@ -173,13 +177,50 @@ let view="today",openH=null;
 function draw(keep){
   const y=scrollY,h=location.hash.slice(1),[c,k]=h.split("-");let html;
   if(T.cities[c]&&c!=="travel"){view="cities";html=k&&KINDS[k]&&inCity(c,k).length?V.kind(c,k):V.city(c)}
-  else{view=["dates","cities","hotels","money","info","book"].includes(h)?h:"today";html=V[view]()}
+  else{view=["dates","cities","hotels","money","speak","info","book"].includes(h)?h:"today";html=V[view]()}
   main.innerHTML=html;
   document.querySelectorAll("nav a").forEach(a=>a.hash==="#"+(view==="book"?"today":view)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,keep?y:0)}
 const canTalk="speechSynthesis" in window;
-function talk(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
-function showCard(html,say){$("#cardbody").innerHTML=html+(canTalk?'<p><button id="talk">Play out loud</button></p>':"");if(canTalk)$("#talk").onclick=()=>talk(say);$("#card").showModal();navigator.wakeLock?.request("screen").then(l=>$("#card").addEventListener("close",()=>l.release(),{once:true})).catch(()=>{})}
+function talk(t,lang="ja-JP"){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=.85;const v=speechSynthesis.getVoices().find(v=>v.lang.slice(0,2).toLowerCase()===lang.slice(0,2));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
+function showCard(html,say,lang){$("#cardbody").innerHTML=html+(canTalk?'<p><button id="talk">Play out loud</button></p>':"");if(canTalk)$("#talk").onclick=()=>talk(say,lang);$("#card").showModal();navigator.wakeLock?.request("screen").then(l=>$("#card").addEventListener("close",()=>l.release(),{once:true})).catch(()=>{})}
+
+/* ---- live translator: needs internet; text goes to MyMemory, a free service ---- */
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const apple=/iPhone|iPad|iPod/.test(navigator.userAgent), canHear=!!Rec&&!apple; // broken in iPhone home screen apps
+let tr={from:"en",text:"",out:""}, rec=null, trNo=0;
+const same=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+const gLink=()=>`https://translate.google.com/?sl=${tr.from}&tl=${tr.from==="en"?"ja":"en"}&op=translate&text=${encodeURIComponent(tr.text)}`;
+const trBox=()=>{const en=tr.from==="en";return `<div class="pair"><button data-from="en" aria-pressed="${en}">I speak English</button><button data-from="ja" aria-pressed="${!en}">They speak Japanese</button></div>
+${canHear?`<button id="mic" class="main">${en?"Tap and speak English":"タップして話してください (tap, then they talk)"}</button>`:`<p class="dim">Tap the box, then the microphone on your keyboard${en?"":" (switch it to Japanese first)"}.</p>`}
+<textarea id="trin" rows="2" maxlength="450" aria-label="Words to translate" placeholder="${en?"Or type in English":"日本語"}" lang="${tr.from}">${esc(tr.text)}</textarea><button id="trgo" ${canHear?"":'class="main"'}>Translate</button>
+<p id="trmsg" role="status"></p><div id="trout">${trOut()}</div><p class="dim">Needs internet. Your words go to MyMemory, a free translation service, so leave out private details. It can make mistakes.</p>`};
+const trOut=()=>tr.out?`<div class="result"><div lang="${tr.from==="en"?"ja":"en"}">${esc(tr.out)}</div><div class="row">${canTalk?'<button data-tr="say">Hear it again</button>':""}<button data-tr="show">Show full screen</button><a class="btn" target="_blank" rel="noopener" href="${esc(gLink())}">Check in Google</a></div></div>`:"";
+const trSay=()=>canTalk&&tr.out&&talk(tr.out,tr.from==="en"?"ja-JP":"en-US");
+const trMsg=t=>{const e=$("#trmsg");if(e)e.innerHTML=t};
+async function translate(text){
+  text=text.trim();if(!text)return;const from=tr.from,no=++trNo;tr.text=text;tr.out="";$("#trout").innerHTML="";trMsg("Translating…");
+  const p=from==="en"&&T.phrases.find(p=>same(p[0])===same(text)&&!p[1].startsWith("＿"));let out=p?p[1]:"";
+  if(!out)try{
+    const ask=()=>fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair="+(from==="en"?"en|ja":"ja|en"),{signal:AbortSignal.timeout?.(12000)});
+    let r=await ask();if(r.status===429){await new Promise(f=>setTimeout(f,1500));r=await ask()}
+    const j=await r.json();if(r.ok&&+j.responseStatus===200&&!j.quotaFinished)out=new DOMParser().parseFromString(String(j.responseData?.translatedText||""),"text/html").body.textContent.trim();
+  }catch{}
+  if(no!==trNo||from!==tr.from)return;
+  tr.out=out;const o=$("#trout");if(!o)return;
+  o.innerHTML=trOut();
+  trMsg(out?"":`${navigator.onLine?"The free service did not answer.":"You are offline."} <a target="_blank" rel="noopener" href="${esc(gLink())}">Use Google Translate</a>, which also works offline if you download Japanese in it.`);
+  trSay()}
+function listen(){
+  if(rec){rec.stop();return}
+  const m=$("#mic"),label=m.textContent;if(canTalk)speechSynthesis.cancel();
+  let heard="",err="";const r=rec=new Rec();r.lang=tr.from==="en"?"en-US":"ja-JP";r.interimResults=true;r.continuous=false;
+  m.textContent="Listening… tap to stop";m.classList.add("live");trMsg("");
+  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(" ");const i=$("#trin");if(i&&rec===r)i.value=heard};
+  r.onerror=e=>{err=e.error};
+  r.onend=()=>{if(rec!==r)return;rec=null;if(m.isConnected){m.textContent=label;m.classList.remove("live")}if(view!=="speak")return;
+    if(heard.trim())translate(heard);else if(err!=="aborted")trMsg(err==="not-allowed"||err==="service-not-allowed"?"The microphone is blocked. Allow it for this app in your phone’s settings.":err==="network"?"Listening needs internet. You can type instead.":"I did not hear anything. Try again, closer to the phone.")};
+  try{r.start()}catch{rec=null;m.textContent=label;m.classList.remove("live");trMsg("The microphone did not start. You can type instead.")}}
 
 /* ---- moving data between phones: a text code, never uploaded ---- */
 const pack=o=>"JT1:"+btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join(""));
@@ -212,13 +253,19 @@ async function give(b,kind){
   try{await navigator.clipboard.writeText(text);b.textContent="Copied. Paste it in a message"}catch{$("#code").value=text;$("#codemsg").textContent="Copy the text in the box and send it."}}
 
 /* ---- events ---- */
-addEventListener("hashchange",()=>draw());
+addEventListener("hashchange",()=>{if(rec){const r=rec;rec=null;r.abort()}draw()});
 main.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.day){day=d.day;draw()}
   else if(d.open){day=d.open;location.hash="today"}
   else if(d.show){const p=place(d.show);showCard(`<div class="ask" lang="ja">ここへ行きたいです。お願いします。</div><div class="jn" lang="ja">${esc(p.ja)}</div>${p.addr?`<div class="ja2" lang="ja">${esc(p.addr.replace(/-/g,"\u2011"))}</div>`:""}${p.tel?`<div class="ja2">${p.tel}</div>`:""}<div class="en2">I would like to go here, please.<br>${esc(p.name)}</div>`,"ここへ行きたいです。お願いします。"+p.ja)}
-  else if(d.phrase){const p=T.phrases[d.phrase];showCard(`<div class="jn" lang="ja">${p[1]}</div><div class="en2">${p[0]}<br>${p[2]}</div>`,p[1])}
+  else if(b.id==="mic")listen();
+  else if(b.id==="trgo")translate($("#trin").value);
+  else if(d.from){if(rec){const r=rec;rec=null;r.abort()}trNo++;tr={from:d.from,text:"",out:""};$("#trbox").innerHTML=trBox()}
+  else if(d.tr==="say")trSay();
+  else if(d.tr==="show")showCard(`<div class="jn" lang="${tr.from==="en"?"ja":"en"}">${esc(tr.out)}</div><div class="en2">${esc(tr.text)}</div>`,tr.out,tr.from==="en"?"ja-JP":"en-US");
+  else if(d.hear)talk(T.phrases[d.hear][1]);
+  else if(d.phrase){const p=T.phrases[d.phrase];showCard(`<div class="jn" lang="ja">${p[1]}</div><div class="en2">${p[0]}<br>${p[2]}</div>`,p[1].replace(/＿/g,""))}
   else if(d.del){if(b.dataset.sure){spend=spend.filter(s=>s.id!==d.del);save("spend",spend);draw(true)}else{b.dataset.sure=1;b.textContent="Tap again"}}
   else if(b.id==="allopen"){const l=[...document.querySelectorAll(".full")],o=l.some(x=>!x.open);l.forEach(x=>x.open=o);b.textContent=o?"Close all days":"Open all days"}
   else if(d.unplan){plan[d.on]=(plan[d.on]||[]).filter(i=>i!==d.unplan);save("plan",plan);draw(true)}

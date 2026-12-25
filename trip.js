@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.5",
+  version: "2026-12-25.7",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
@@ -185,8 +185,26 @@ window.TRIP = {
     ["p-esim","eSIM installed before the flight"],["p-map","Offline maps for Tokyo, Osaka and Kyoto saved"],["p-tr","Japanese saved for offline use in your translate app"],["p-bank","Power bank, 100 Wh or less, two at most"],
     ["p-med","Medicine in its original box. No Adderall, it is illegal in Japan"],["p-air","This app opened once in airplane mode as a test"],["p-ear","Earplugs for the pod night"],["p-7kg","Carry-on under 7 kg going out"]
   ],
-  // English, Japanese, how to say it, group
+  // English, Japanese, romaji, group, how it sounds, when to use it
   phrases: [
+    ["Hello", "こんにちは", "Konnichiwa", "Greetings", "kohn-nee-chee-wah", "Daytime, to anyone"],
+    ["Good morning", "おはようございます", "Ohayō gozaimasu", "Greetings", "oh-hah-yoh goh-zah-ee-mahss", "Until about 11 am"],
+    ["Good evening", "こんばんは", "Konbanwa", "Greetings", "kohn-bahn-wah", "After dark, good when you walk into a bar"],
+    ["Good night", "おやすみなさい", "Oyasuminasai", "Greetings", "oh-yah-soo-mee-nah-sigh", "When you leave late or go to bed"],
+    ["Nice to meet you", "はじめまして", "Hajimemashite", "Greetings", "hah-jee-meh-mahsh-teh", "The first time you meet someone"],
+    ["I am …", "＿＿です", "… desu", "Greetings", "your name, then dess", "Say your name first, like “Mike desu”"],
+    ["How are you?", "元気ですか", "Genki desu ka", "Greetings", "gen-kee dess kah", "Best with someone you have already met"],
+    ["See you!", "またね", "Mata ne", "Greetings", "mah-tah neh", "Friendly goodbye"],
+    ["Thank you", "ありがとうございます", "Arigatō gozaimasu", "Basics", "ah-ree-gah-toh goh-zah-ee-mahss", "Works everywhere. “Arigatō” alone is casual"],
+    ["Excuse me, or sorry", "すみません", "Sumimasen", "Basics", "soo-mee-mah-sen", "To call a waiter, pass by or say a small sorry"],
+    ["I am sorry", "ごめんなさい", "Gomen nasai", "Basics", "goh-men nah-sigh", "A real apology"],
+    ["Please", "お願いします", "Onegai shimasu", "Basics", "oh-neh-guy shee-mahss", "When you ask for or order something"],
+    ["Yes", "はい", "Hai", "Basics", "high", ""],
+    ["No", "いいえ", "Iie", "Basics", "ee-eh", "“No thanks” is “kekkō desu”"],
+    ["I do not understand", "わかりません", "Wakarimasen", "Basics", "wah-kah-ree-mah-sen", ""],
+    ["Do you speak English?", "英語を話せますか", "Eigo o hanasemasu ka", "Basics", "ay-goh oh hah-nah-seh-mahss kah", ""],
+    ["Before you eat", "いただきます", "Itadakimasu", "Basics", "ee-tah-dah-kee-mahss", "Said before the first bite"],
+    ["Thanks for the meal", "ごちそうさまでした", "Gochisōsama deshita", "Basics", "goh-chee-soh-sah-mah desh-tah", "Said to staff as you leave a restaurant"],
     ["Take me to this address, please","この住所までお願いします","Kono jūsho made onegai shimasu","Getting around"],
     ["What time is the last train?","終電は何時ですか","Shūden wa nanji desu ka","Getting around"],
     ["Where is the toilet?","トイレはどこですか","Toire wa doko desu ka","Getting around"],
@@ -212,7 +230,20 @@ window.TRIP = {
     ["No, thank you","結構です","Kekkō desu","Trouble"],
     ["Please help me","助けてください","Tasukete kudasai","Trouble"],
     ["Please call the police","警察を呼んでください","Keisatsu o yonde kudasai","Trouble"],
-    ["Please call an ambulance","救急車を呼んでください","Kyūkyūsha o yonde kudasai","Trouble"]
+    ["Please call an ambulance","救急車を呼んでください","Kyūkyūsha o yonde kudasai","Trouble"],
+    ["1", "一", "Ichi", "Numbers", "ee-chee", ""],
+    ["2", "二", "Ni", "Numbers", "nee", ""],
+    ["3", "三", "San", "Numbers", "sahn", ""],
+    ["4", "四", "Yon", "Numbers", "yohn", ""],
+    ["5", "五", "Go", "Numbers", "goh", ""],
+    ["6", "六", "Roku", "Numbers", "roh-koo", ""],
+    ["7", "七", "Nana", "Numbers", "nah-nah", ""],
+    ["8", "八", "Hachi", "Numbers", "hah-chee", ""],
+    ["9", "九", "Kyū", "Numbers", "kyoo", ""],
+    ["10", "十", "Jū", "Numbers", "joo", ""],
+    ["100", "百", "Hyaku", "Numbers", "hyah-koo", ""],
+    ["1,000", "千", "Sen", "Numbers", "sen", ""],
+    ["10,000", "一万", "Ichiman", "Numbers", "ee-chee-mahn", ""]
   ],
   help: [
     ["Police","110",""],["Ambulance and fire","119",""],
