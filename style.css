@@ -94,4 +94,4 @@ form.spend+*,textarea+p{margin-top:12px}
 .guide{list-style:none;padding:0}.guide li{margin:0;padding:7px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:74px 1fr;gap:8px}
 .how{margin:0 0 10px 40px;font-size:15px}.how a{color:inherit}#saver h3{margin-top:18px}#saver .check:has(:checked) b{text-decoration:none;color:var(--ink)}
 
-.wide{display:block;text-align:center;margin:10px 0 6px;padding:18px}
+#trmsg .wide{display:block;text-align:center;margin:10px 0 6px;padding:18px;color:var(--acttext)}
