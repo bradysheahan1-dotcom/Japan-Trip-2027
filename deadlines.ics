@@ -28,8 +28,9 @@ DTSTART;VALUE=DATE:20270131
 DTEND;VALUE=DATE:20270201
 SUMMARY:Japan: GT-R drive for Wednesday June 2
 DESCRIPTION:Ichioku takes drivers from 23. Basic damage cover is included
- \, but a repair-time charge is not. Get two answers in writing: the most
-  you could owe\, and the refund if Daikoku closes.
+ \, but a repair-time charge is not. Get three answers in writing: the mo
+ st you could owe\, where the tour goes if Daikoku is closed\, and the re
+ fund.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -251,6 +252,47 @@ END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Japan: teamLab for Thursday June 3
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:b-ins@japan-trip
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270430
+DTEND;VALUE=DATE:20270501
+SUMMARY:Japan: Travel medical insurance for each of you
+DESCRIPTION:Often about $30–$60 for three weeks. Get medical\, evacuati
+ on and trip delay cover. Read what it leaves out\, such as alcohol and d
+ riving.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Travel medical insurance for each of you
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Travel medical insurance for each of you
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:b-ball@japan-trip
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270415
+DTEND;VALUE=DATE:20270416
+SUMMARY:Japan: Optional: baseball in Osaka\, June 11–13
+DESCRIPTION:Orix host the Giants. Check the stadium and start times\, bec
+ ause they were not out in December.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Optional: baseball in Osaka\, June 11–13
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Japan: Optional: baseball in Osaka\, June 11–13
 TRIGGER:PT9H
 END:VALARM
 END:VEVENT
