@@ -25,7 +25,7 @@ async function getRate(){
   try{
     const r=await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY");
     if(!r.ok)return;const j=await r.json(),y=+(j.rates?.JPY??j.rate);
-    if(y>50&&y<400){const was=rate.yen;rate={yen:y,date:j.date||iso(new Date()),live:true};save("rate",rate);if(was!==y&&!typing()&&view!=="info")draw(true)}
+    if(y>50&&y<400){const was=rate.yen;rate={yen:y,date:j.date||iso(new Date()),live:true};save("rate",rate);if(was!==y&&!typing()&&!["info","speak"].includes(view))draw(true)}
   }catch{}
 }
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
@@ -77,6 +77,18 @@ let done=load("done",{}), spend=load("spend",[]), hb=load("hotels",{}), mine=loa
 const today=()=>iso(new Date(Date.now()-18e6));
 const cats=["Food","Drinks and clubs","Trains","Hotels","Tickets","Shopping","Other"];
 
+/* ---- first-time help: put it on the phone, then where things are ---- */
+const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let ask=null,seen=load("seen",{});
+const start=()=>{
+  if(!installed()&&!seen.install)return `<section class="hello"><h2>Put this app on your phone</h2>${/iPhone|iPad|iPod/.test(navigator.userAgent)?
+    `<ol><li>Tap <b>Share</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> in Safari. If you do not see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Then open <b>Japan trip</b> from your home screen.</li></ol>`:
+    ask?'<p>It gets its own icon and works without internet.</p><p><button id="install" class="main">Install</button></p>':
+    '<ol><li>Tap the <b>three dots</b> at the top of Chrome.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li><li>Open <b>Japan trip</b> from your home screen.</li></ol>'}<button data-seen="install">Not now</button></section>`;
+  return seen.hello?"":`<section class="hello"><h2>Start here</h2>${guide}<button data-seen="hello" class="main">Got it</button></section>`};
+const guide=`<ul class="guide"><li><b>Today</b> what we are doing, and the way back to the hotel</li><li><b>Dates</b> the whole trip, day by day</li><li><b>Cities</b> food, bars and things to do where you are</li><li><b>Hotels</b> where we sleep</li><li><b>Money</b> what yen costs in dollars</li><li><b>Speak</b> talk and it says it in Japanese</li><li><b>Help</b> emergency numbers and tips</li></ul><p>Tap the names at the bottom to move around. Tap anything with a <b>+</b> to open it.</p>`;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;if(view==="today"&&!typing())draw(true)});
+
 /* ---- views ---- */
 const V={
 today(){
@@ -87,7 +99,7 @@ today(){
   tint(x.city);const at=stopsOn(x),bed=x.at.map(place).find(p=>p?.type==="stay");
   const list=due(),hr=new Date().getHours();
   const top=now<T.start&&day===T.start?`<h2>${left} days until you fly</h2>${list.length?"<p>Next to book</p>"+list.slice(0,3).map(b=>check(b.id,b.what,by(b))).join(""):"<p>Everything on the list is booked.</p>"}<p><a class="btn" href="#book">All bookings and reminders</a></p><h2>The night before</h2>`:"";
-  return top+`<section class="sign"><div class="top"><div class="ja" lang="ja">${c.ja}</div><div class="en">${c.en}</div><div class="when">${fmt(x.d,{weekday:"long",month:"long",day:"numeric"})}${x.d===now?", today":""}</div></div><div class="band"><i></i></div>
+  return start()+top+`<section class="sign"><div class="top"><div class="ja" lang="ja">${c.ja}</div><div class="en">${c.en}</div><div class="when">${fmt(x.d,{weekday:"long",month:"long",day:"numeric"})}${x.d===now?", today":""}</div></div><div class="band"><i></i></div>
 <div class="ends"><button data-day="${pv?.d||""}" ${pv?"":"disabled"}>‹ ${pv?fmt(pv.d):"Start"}</button><button data-day="${nx?.d||""}" ${nx?"":"disabled"}>${nx?fmt(nx.d):"End"} ›</button></div></section>
 <h2>${esc(x.t)}</h2>${steps(x)}
 <div class="plan">${x.book?`<div><b>Ticket</b><span>${esc(x.book)} <span class="dim">must be booked ahead</span></span></div>`:""}${sky(x)?`<div><b>Sky</b><span>${sky(x)}</span></div>`:""}${bed?`<div><b>Sleep</b><span>${esc(bed.name)}${hb[bed.id]?.ref?`<br><span class="dim">Booking ${esc(hb[bed.id].ref)}</span>`:""}</span></div>`:""}</div>
@@ -161,13 +173,13 @@ speak(){
   [...new Set(T.phrases.map(p=>p[3]))].map((g,n)=>`<details ${n<2?"open":""}><summary>${g}</summary>${T.phrases.map((p,i)=>p[3]!==g?"":`<div class="say"><button class="phrase" data-phrase="${i}"><b>${esc(p[0])}</b><span lang="ja">${p[1]}</span><span class="rom">${p[2]}</span>${p[4]?`<small>Sounds like: ${p[4]}</small>`:""}${p[5]?`<small>${p[5]}</small>`:""}</button>${canTalk&&!p[1].startsWith("＿")?`<button data-hear="${i}" aria-label="Hear ${esc(p[0])}">Hear it</button>`:""}</div>`).join("")}</details>`).join("")+
   `${canTalk?'<p class="dim">No sound? Turn up the volume. Your phone may also need its Japanese voice downloaded, so test this before you fly.</p>':""}`},
 info(){
-  return `<h2>Emergency</h2>${T.help.map(h=>`<div class="call"><span><b>${h[0]}</b>${h[2]?`<br><span class="dim">${h[2]}</span>`:""}</span><a class="btn" href="tel:${h[1]}">${h[1]}</a></div>`).join("")}
+  return `<h2>How to use this app</h2><details><summary>What each tab does</summary>${guide}</details><h2>Emergency</h2>${T.help.map(h=>`<div class="call"><span><b>${h[0]}</b>${h[2]?`<br><span class="dim">${h[2]}</span>`:""}</span><a class="btn" href="tel:${h[1]}">${h[1]}</a></div>`).join("")}
 <p><a class="btn" href="#speak">Japanese greetings and phrases</a></p>
 <h2>Good to know</h2>${T.tips.map(t=>`<details><summary>${t[0]}</summary><ul>${t[1].map(x=>`<li>${both(x)}</li>`).join("")}</ul></details>`).join("")}
 <p><a class="btn" href="#book">Bookings and reminders</a></p>
 <h2>Pack</h2>${T.pack.map(p=>check(p[0],p[1])).join("")}
 <h2>My notes</h2><textarea id="notes" rows="5" aria-label="My notes" placeholder="Saved on this phone only">${esc(load("notes",""))}</textarea>
-<h2>Share and back up</h2><p>Send your hotel bookings, finished bookings, added places and day notes to your friend. They paste the code below in their app.</p><div class="row"><button id="send" class="main">Send to my friend</button><button id="backup">Back up this phone</button></div><p class="dim">The code holds your booking numbers, so only send it to each other. A backup also has your spending and private notes. Keep it in an email to yourself.</p><textarea id="code" rows="3" aria-label="Code from a phone" placeholder="Paste a code here" autocomplete="off"></textarea><p><button id="loadcode">Load code</button> <span id="codemsg" role="status"></span></p>
+<h2>Share and back up</h2><p>Send your hotel bookings, finished bookings, added places and day notes to your friend. They load it with one tap.</p><div class="row"><button id="send" class="main">Send to my friend</button><button id="backup">Back up this phone</button></div><p class="dim">The code holds your booking numbers, so only send it to each other. A backup also has your spending and private notes. Keep it in an email to yourself.</p><h3>Got a message from your friend?</h3><p>Copy the whole message, then tap this. If your phone asks, tap <b>Paste</b>.</p><p><button id="pasteload" class="main">Load the message I copied</button></p><p id="codemsg" role="status"></p><details><summary>Or paste it in by hand</summary><textarea id="code" rows="3" aria-label="Code from a phone" placeholder="Paste the message here" autocomplete="off"></textarea><p><button id="loadcode">Load it</button></p></details>
 <h2>This app</h2><p id="sw">${swText()}</p><p class="dim">Version ${esc(T.version)}, plan updated ${fmt(T.updated,{month:"short",day:"numeric",year:"numeric"})}.</p>
 <details><summary>Put it on your home screen</summary><ul><li><b>Pixel:</b> open the link in Chrome, tap the three dots, then “Add to home screen” or “Install app”.</li><li><b>iPhone:</b> open the link in Safari, tap Share, then “Add to Home Screen”. Leave “Open as Web App” on.</li><li>Open it once from the new icon while online. Then test it in airplane mode.</li></ul></details>`}
 };
@@ -188,18 +200,18 @@ function showCard(html,say,lang){$("#cardbody").innerHTML=html+(canTalk?'<p><but
 /* ---- live translator: needs internet; text goes to MyMemory, a free service ---- */
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent), canHear=!!Rec&&!apple; // broken in iPhone home screen apps
-let tr={from:"en",text:"",out:""}, rec=null, trNo=0;
+let tr={from:"en",text:"",out:""}, rec=null, trNo=0, trWait=0;
 const same=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 const gLink=()=>`https://translate.google.com/?sl=${tr.from}&tl=${tr.from==="en"?"ja":"en"}&op=translate&text=${encodeURIComponent(tr.text)}`;
 const trBox=()=>{const en=tr.from==="en";return `<div class="pair"><button data-from="en" aria-pressed="${en}">I speak English</button><button data-from="ja" aria-pressed="${!en}">They speak Japanese</button></div>
-${canHear?`<button id="mic" class="main">${en?"Tap and speak English":"タップして話してください (tap, then they talk)"}</button>`:`<p class="dim">Tap the box, then the microphone on your keyboard${en?"":" (switch it to Japanese first)"}.</p>`}
+${canHear?`<button id="mic" class="main">${en?"Tap and speak English":"タップして話してください (tap, then they talk)"}</button>`:`<p class="dim">Tap the box, then the microphone on your keyboard${en?" and talk":". Switch the keyboard to Japanese first"}. It translates when you stop.</p>`}
 <textarea id="trin" rows="2" maxlength="450" aria-label="Words to translate" placeholder="${en?"Or type in English":"日本語"}" lang="${tr.from}">${esc(tr.text)}</textarea><button id="trgo" ${canHear?"":'class="main"'}>Translate</button>
 <p id="trmsg" role="status"></p><div id="trout">${trOut()}</div><p class="dim">Needs internet. Your words go to MyMemory, a free translation service, so leave out private details. It can make mistakes.</p>`};
 const trOut=()=>tr.out?`<div class="result"><div lang="${tr.from==="en"?"ja":"en"}">${esc(tr.out)}</div><div class="row">${canTalk?'<button data-tr="say">Hear it again</button>':""}<button data-tr="show">Show full screen</button><a class="btn" target="_blank" rel="noopener" href="${esc(gLink())}">Check in Google</a></div></div>`:"";
 const trSay=()=>canTalk&&tr.out&&talk(tr.out,tr.from==="en"?"ja-JP":"en-US");
 const trMsg=t=>{const e=$("#trmsg");if(e)e.innerHTML=t};
 async function translate(text){
-  text=text.trim();if(!text)return;const from=tr.from,no=++trNo;tr.text=text;tr.out="";$("#trout").innerHTML="";trMsg("Translating…");
+  clearTimeout(trWait);text=text.trim();if(!text)return;const from=tr.from,no=++trNo;tr.text=text;tr.out="";$("#trout").innerHTML="";trMsg("Translating…");
   const p=from==="en"&&T.phrases.find(p=>same(p[0])===same(text)&&!p[1].startsWith("＿"));let out=p?p[1]:"";
   if(!out)try{
     const ask=()=>fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair="+(from==="en"?"en|ja":"ja|en"),{signal:AbortSignal.timeout?.(12000)});
@@ -245,12 +257,18 @@ function take(r){
     for(const d in r.plan)plan[d]=[...new Set([...(plan[d]||[]),...r.plan[d]])];
     for(const d in r.dnote){const a=dnote[d]||"",b=r.dnote[d];dnote[d]=!a||b.includes(a)?b:a.includes(b)?a:a+"\n"+b}}
   return[["hotels",hb],["done",done],["mine",mine],["plan",plan],["dnote",dnote]].map(([k,v])=>save(k,v)).every(Boolean)}
+let waiting=null;
+function bring(t){
+  const m=$("#codemsg");if(!m)return;let r;
+  try{r=clean(unpack(t))}catch{m.textContent="That is not the whole message. Copy all of it and try again.";return}
+  if(r.kind==="backup"){waiting=r;m.innerHTML='This is a full backup. It replaces everything on this phone. <button data-replace="1">Replace everything</button>';return}
+  const ok=take(r);draw(true);$("#codemsg").textContent=ok?"Done. You have the latest bookings and places.":"This phone is not letting the app save."}
 async function give(b,kind){
   const o={kind,hotels:hb,done:kind==="share"?Object.fromEntries(Object.entries(done).filter(([k])=>k.startsWith("b-"))):done,mine,plan,dnote};
   if(kind==="backup")Object.assign(o,{spend,budget,notes:load("notes","")});
-  const text=(kind==="share"?"Japan trip update. In the app open Help, paste this under Share and back up, then tap Load code.\n\n":"Japan trip backup. To restore it, open Help in the app and paste it under Share and back up.\n\n")+pack(o);
+  const text=(kind==="share"?"Japan trip update. Copy this whole message. In the app tap Help, scroll down and tap “Load the message I copied”.\n\n":"Japan trip backup. To restore it, copy this whole message. In the app tap Help, scroll down and tap “Load the message I copied”.\n\n")+pack(o);
   if(navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==="AbortError")return}
-  try{await navigator.clipboard.writeText(text);b.textContent="Copied. Paste it in a message"}catch{$("#code").value=text;$("#codemsg").textContent="Copy the text in the box and send it."}}
+  try{await navigator.clipboard.writeText(text);b.textContent="Copied. Paste it in a message"}catch{$("#code").value=text;$("#codemsg").textContent="Copy the text in the box and send it.";$("#code").closest("details").open=true}}
 
 /* ---- events ---- */
 addEventListener("hashchange",()=>{if(rec){const r=rec;rec=null;r.abort()}draw()});
@@ -259,9 +277,11 @@ main.addEventListener("click",e=>{
   if(d.day){day=d.day;draw()}
   else if(d.open){day=d.open;location.hash="today"}
   else if(d.show){const p=place(d.show);showCard(`<div class="ask" lang="ja">ここへ行きたいです。お願いします。</div><div class="jn" lang="ja">${esc(p.ja)}</div>${p.addr?`<div class="ja2" lang="ja">${esc(p.addr.replace(/-/g,"\u2011"))}</div>`:""}${p.tel?`<div class="ja2">${p.tel}</div>`:""}<div class="en2">I would like to go here, please.<br>${esc(p.name)}</div>`,"ここへ行きたいです。お願いします。"+p.ja)}
+  else if(d.seen){seen[d.seen]=true;save("seen",seen);draw()}
+  else if(b.id==="install"&&ask){const a=ask;ask=null;a.prompt();a.userChoice?.then(()=>draw(true))}
   else if(b.id==="mic")listen();
   else if(b.id==="trgo")translate($("#trin").value);
-  else if(d.from){if(rec){const r=rec;rec=null;r.abort()}trNo++;tr={from:d.from,text:"",out:""};$("#trbox").innerHTML=trBox()}
+  else if(d.from){clearTimeout(trWait);if(rec){const r=rec;rec=null;r.abort()}trNo++;tr={from:d.from,text:"",out:""};$("#trbox").innerHTML=trBox()}
   else if(d.tr==="say")trSay();
   else if(d.tr==="show")showCard(`<div class="jn" lang="${tr.from==="en"?"ja":"en"}">${esc(tr.out)}</div><div class="en2">${esc(tr.text)}</div>`,tr.out,tr.from==="en"?"ja-JP":"en-US");
   else if(d.hear)talk(T.phrases[d.hear][1]);
@@ -274,9 +294,10 @@ main.addEventListener("click",e=>{
   else if(b.id==="setbudget"){b.outerHTML='<form id="bf" style="display:flex;gap:8px"><input id="bv" inputmode="numeric" aria-label="Budget in yen" placeholder="Budget in yen"><button class="main">Save</button></form>';$("#bv").focus()}
   else if(b.id==="send")give(b,"share");
   else if(b.id==="backup")give(b,"backup");
-  else if(b.id==="loadcode"){let r;try{r=clean(unpack($("#code").value))}catch{$("#codemsg").textContent="That code is not complete. Copy the whole message and try again.";return}
-    if(r.kind==="backup"&&!d.sure){d.sure=1;b.textContent="Replace everything on this phone?";return}
-    const ok=take(r);draw(true);$("#codemsg").textContent=ok?"Loaded. Your bookings and places are up to date.":"This phone is not letting the app save."}
+  else if(b.id==="loadcode")bring($("#code").value);
+  else if(b.id==="pasteload"){const byHand=()=>{const t=$("#code");t.closest("details").open=true;t.focus();$("#codemsg").textContent="Press and hold the box below, tap Paste, then tap Load it."};
+    if(navigator.clipboard?.readText)navigator.clipboard.readText().then(bring,byHand);else byHand()}
+  else if(d.replace){const r=waiting;waiting=null;if(r){const ok=take(r);draw(true);$("#codemsg").textContent=ok?"Loaded. Your backup is back.":"This phone is not letting the app save."}}
   else if(b.id==="setrate"){
     if(rate.manual){rate={...T.rate};save("rate",rate);draw(true);getRate()}
     else{b.outerHTML='<form id="rf" style="display:flex;gap:8px"><input id="rv" inputmode="decimal" aria-label="Yen for one dollar" placeholder="Yen for $1"><button class="main">Save</button></form>';$("#rv").focus()}}
@@ -299,6 +320,7 @@ main.addEventListener("input",e=>{
   if(t.id==="find"){const q=t.value.trim().toLowerCase(),r=q?all().filter(p=>[p.name,p.area,p.note,KINDS[p.type],T.cities[p.city].en,p.ja].join(" ").toLowerCase().includes(q)):[];
     $("#line").hidden=!!q;$("#found").innerHTML=q?r.map(p=>item(p)).join("")||"<p>Nothing matches. Try a shorter word, like ramen or club.</p>":""}
   if(t.dataset.dnote){dnote[t.dataset.dnote]=t.value;save("dnote",dnote)}
+  if(t.id==="trin"&&!canHear){clearTimeout(trWait);trWait=setTimeout(()=>{if(t.isConnected&&t.value.trim()&&t.value.trim()!==tr.text)translate(t.value)},1800)}
   if(t.id==="notes")save("notes",t.value)});
 main.addEventListener("focusin",e=>{if(e.target.id==="cy"||e.target.id==="cd")e.target.select()});
 main.addEventListener("toggle",e=>{const h=e.target.dataset?.h;if(h){if(e.target.open)openH=h;else if(openH===h)openH=null}},true);
