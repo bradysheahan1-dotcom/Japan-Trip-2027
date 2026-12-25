@@ -72,3 +72,9 @@ dialog #close{margin:calc(12px + env(safe-area-inset-top)) 16px 0 auto;backgroun
 .hotel{border-top:6px solid var(--c);padding:12px 0 8px;margin-top:22px}.hotel h3{font-size:20px}.hotel details{border:0}.hotel summary{font-size:16px}
 .field{display:block;font-weight:600;margin:12px 0}.field input{margin-top:4px;font-weight:400}
 .hotel .check:has(:checked) b{text-decoration:none;color:var(--ink)}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.add{margin-top:8px}.add:empty{display:none}.add select{width:auto;flex:1 1 200px}
+.late{background:#f4c400;color:#14181c;border-radius:8px;padding:12px 14px;font-weight:600}
+.owe{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--fill);border-radius:10px;padding:14px;margin:12px 0}.owe button{flex:none}
+.due{border-bottom:1px solid var(--line);padding-bottom:4px}.due .check{border:0;padding-bottom:4px}.due>a{display:inline-flex;align-items:center;min-height:44px;margin-left:40px;color:var(--dim)}
+form.spend+*,textarea+p{margin-top:12px}

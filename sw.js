@@ -7,7 +7,7 @@ self.addEventListener("install", e => e.waitUntil(
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.searchParams.has("check")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.searchParams.has("check") || url.pathname.endsWith(".ics")) return;
   const key = e.request.mode === "navigate" ? "./" : e.request;
   const fresh = fetch(e.request.mode === "navigate" ? url.href : e.request, { cache: "no-cache" }).then(async r => {
     if (r.ok) await (await caches.open(CACHE)).put(key, r.clone());

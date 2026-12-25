@@ -7,7 +7,7 @@ const save=(k,v)=>{try{localStorage.setItem("jt-"+k,JSON.stringify(v));return tr
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const dt=s=>{const[y,m,d]=s.split("-");return new Date(+y,m-1,+d)};
 const fmt=(s,o)=>dt(s).toLocaleDateString("en-US",o||{weekday:"short",month:"short",day:"numeric"});
-const place=id=>T.places.find(p=>p.id===id);
+const place=id=>all().find(p=>p.id===id);
 
 /* ---- money: every yen price also shows dollars, every dollar price also shows yen ---- */
 let rate=load("rate",null);
@@ -24,28 +24,51 @@ async function getRate(){
   try{
     const r=await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY");
     if(!r.ok)return;const j=await r.json(),y=+(j.rates?.JPY??j.rate);
-    if(y>50&&y<400){const was=rate.yen;rate={yen:y,date:j.date||iso(new Date()),live:true};save("rate",rate);if(was!==y&&!typing())draw(true)}
+    if(y>50&&y<400){const was=rate.yen;rate={yen:y,date:j.date||iso(new Date()),live:true};save("rate",rate);if(was!==y&&!typing()&&view!=="info")draw(true)}
   }catch{}
 }
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+
+/* ---- weather: next 16 days, kept for offline ---- */
+let wx=load("wx",{});
+const SKY=c=>c<1?"Clear":c<3?"Partly cloudy":c<4?"Cloudy":c<50?"Fog":c<60?"Drizzle":c<70?"Rain":c<80?"Snow":c<85?"Showers":c<90?"Snow":"Thunderstorms";
+const sky=x=>{const w=wx.days?.[x.city]?.[x.d];return w?`${SKY(w[0])}, ${Math.round(w[1])}°/${Math.round(w[2])}°F${w[3]>=20?`, ${w[3]}% chance of rain`:""}`:""};
+async function getWeather(){
+  const soon=new Date();soon.setDate(soon.getDate()+15);
+  if(iso(soon)<T.start||today()>T.end||Date.now()-(wx.at||0)<108e5)return;
+  const days={...wx.days},r=await Promise.allSettled(Object.entries(T.cities).filter(([,c])=>c.geo).map(async([k,c])=>{
+    const q=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.geo[0]}&longitude=${c.geo[1]}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=Asia%2FTokyo&forecast_days=16`);
+    if(!q.ok)throw 0;const d=(await q.json()).daily,o={};
+    d.time.forEach((t,i)=>{const v=[d.weather_code[i],d.temperature_2m_max[i],d.temperature_2m_min[i],d.precipitation_probability_max[i]].map(n=>n==null?null:+n);if(v[0]!==null&&v[1]!==null&&v[2]!==null)o[t]=v});days[k]=o}));
+  if(r.some(x=>x.status==="fulfilled")){wx={at:Date.now(),days};save("wx",wx);if(!typing()&&["today","dates"].includes(view))draw(true)}
+}
 
 /* ---- shared pieces ---- */
 const maps=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.addr?p.ja+" "+p.addr:p.ja||p.name+" "+(p.area||"")+" "+T.cities[p.city].en);
 const go=p=>"https://www.google.com/maps/dir/?api=1&travelmode=transit&destination="+encodeURIComponent(p.ja+" "+(p.addr||""));
 const booked=p=>!!hb[p.id]?.booked;
 const tag=p=>p.type!=="stay"?"":p.alt?' <span class="tag">Backup</span>':booked(p)?' <span class="tag good">Booked</span>':' <span class="tag bad">Not booked</span>';
-const item=p=>`<details class="place"><summary><span><b>${esc(p.name)}</b>${tag(p)}<small>${[p.area&&esc(p.area),p.price&&both(p.price)].filter(Boolean).join(" · ")||both(p.note)}</small></span></summary>
-<div class="more"><p>${both(p.note||"")}</p>${p.addr?`<p class="dim" lang="ja">${esc(p.addr)}</p>`:""}<div class="row"><a class="btn" target="_blank" rel="noopener" href="${esc(maps(p))}">Map</a>${p.ja?`<button data-show="${p.id}">Show in Japanese</button>`:""}${p.tel?`<a class="btn" href="tel:${p.tel}">Call</a>`:""}${p.url?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.url)}">Website</a>`:""}</div></div></details>`;
+const item=(p,d)=>`<details class="place"><summary><span><b>${esc(p.name)}</b>${tag(p)}<small>${[p.area&&esc(p.area),p.price&&both(p.price)].filter(Boolean).join(" · ")||both(p.note)}</small></span></summary>
+<div class="more"><p>${both(p.note||"")}</p>${p.addr?`<p class="dim" lang="ja">${esc(p.addr)}</p>`:""}<div class="row"><a class="btn" target="_blank" rel="noopener" href="${esc(maps(p))}">Map</a>${p.ja?`<button data-show="${p.id}">Show in Japanese</button>`:""}${p.tel?`<a class="btn" href="tel:${p.tel}">Call</a>`:""}${p.url?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.url)}">Website</a>`:""}</div>
+<div class="row add">${typeof d==="string"&&plan[d]?.includes(p.id)?`<button data-unplan="${p.id}" data-on="${d}">Take off this day</button>`:p.type==="stay"?"":`<select data-plan="${p.id}" aria-label="Add ${esc(p.name)} to a day"><option value="">Add to a day…</option>${T.days.filter(x=>x.city!=="travel").map(x=>`<option value="${x.d}" ${stopsOn(x).includes(p.id)?"disabled":""}>${fmt(x.d)}, ${T.cities[x.city].en}</option>`).join("")}</select>`}${p.mine?`<button data-drop="${p.id}">Delete</button>`:""}</div></div></details>`;
 const KINDS={see:"Things to do",eat:"Food",night:"Bars and clubs",nintendo:"Nintendo",car:"Cars",stay:"Hotels"};
-const inCity=(c,k)=>T.places.filter(p=>p.city===c&&(!k||p.type===k));
+const all=()=>T.places.concat(mine);
+const stopsOn=x=>[...x.at,...(plan[x.d]||[])];
+const inCity=(c,k)=>all().filter(p=>p.city===c&&(!k||p.type===k));
 // the stops of the trip, in order: Tokyo appears twice
 const stops=[];T.days.forEach(d=>{const l=stops[stops.length-1];if(l&&l.city===d.city)l.days.push(d);else stops.push({city:d.city,days:[d]})});
 const span=ds=>ds.length>1?fmt(ds[0].d,{month:"short",day:"numeric"})+" to "+fmt(ds[ds.length-1].d,{month:"short",day:"numeric"}):fmt(ds[0].d,{month:"short",day:"numeric"});
-const row=x=>`<button class="day ${x.d===today()?"now":""}" style="--c:${T.cities[x.city].color}" data-open="${x.d}"><span><small>${fmt(x.d,{weekday:"short"})}</small><b>${dt(x.d).getDate()}</b></span><span><b class="t">${esc(x.t)}</b><small>${x.book?"Needs a booking: "+esc(x.book):"Night: "+both(x.night)}</small></span></button>`;
+const row=x=>`<button class="day ${x.d===today()?"now":""}" style="--c:${T.cities[x.city].color}" data-open="${x.d}"><span><small>${fmt(x.d,{weekday:"short"})}</small><b>${dt(x.d).getDate()}</b></span><span><b class="t">${esc(x.t)}</b><small>${x.book?"Needs a booking: "+esc(x.book):"Night: "+both(x.night)}</small>${sky(x)?`<small>${sky(x)}</small>`:""}</span></button>`;
+const NEAR=[["7-Eleven","セブンイレブン"],["ATM","セブン銀行 ATM"],["Train station","駅"],["Toilets","公衆トイレ"],["Ramen","ラーメン"],["Open late food","居酒屋 深夜営業"],["Pharmacy","薬局"],["Police box","交番"]];
+const near=()=>`<h2>Near me now</h2><div class="chips wrap">${NEAR.map(([n,q])=>`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}">${n}</a>`).join("")}</div>`;
+const due=()=>[...T.book].filter(b=>!done[b.id]).sort((a,b)=>a.by<b.by?-1:1);
+const by=b=>(b.by<today()&&!done[b.id]?"Was due ":"By ")+fmt(b.by)+(b.note?". "+b.note:"");
+const share=s=>s.split&&s.split!=="me"?s.yen/2:s.yen;
 const tint=c=>document.documentElement.style.setProperty("--c",T.cities[c].color);
 const check=(id,t,sub)=>`<label class="check"><input type="checkbox" id="${id}" data-check="${id}" ${done[id]?"checked":""}><span><b>${both(t)}</b>${sub?`<span class="dim">${both(sub)}</span>`:""}</span></label>`;
-let done=load("done",{}), spend=load("spend",[]), hb=load("hotels",{}), day=null;
-const today=()=>iso(new Date());
+let done=load("done",{}), spend=load("spend",[]), hb=load("hotels",{}), mine=load("mine",[]), plan=load("plan",{}), dnote=load("dnote",{}), budget=load("budget",0)||T.budget, day=null;
+// a night out counts as the same day until 5 in the morning
+const today=()=>iso(new Date(Date.now()-18e6));
 const cats=["Food","Drinks and clubs","Trains","Hotels","Tickets","Shopping","Other"];
 
 /* ---- views ---- */
@@ -55,15 +78,24 @@ today(){
   day=day||(inTrip?now:T.start);
   let i=T.days.findIndex(x=>x.d===day);if(i<0)i=0;
   const x=T.days[i],c=T.cities[x.city],pv=T.days[i-1],nx=T.days[i+1],left=Math.round((dt(T.start)-dt(now))/864e5);
-  tint(x.city);const bed=x.at.map(place).find(p=>p?.type==="stay");
-  const due=T.book.filter(b=>!done[b.id]).sort((a,b)=>a.by<b.by?-1:1).slice(0,3);
-  const top=left>0&&day===T.start?`<h2>${left} days to go</h2>${due.length?due.map(b=>check(b.id,b.what,"By "+fmt(b.by)+(b.note?". "+b.note:""))).join(""):"<p>Everything on the list is booked.</p>"}<h2>First day</h2>`:"";
+  tint(x.city);const at=stopsOn(x),bed=x.at.map(place).find(p=>p?.type==="stay");
+  const list=due(),hr=new Date().getHours();
+  const top=left>0&&day===T.start?`<h2>${left} days to go</h2>${list.length?"<p>Next to book</p>"+list.slice(0,3).map(b=>check(b.id,b.what,by(b))).join(""):"<p>Everything on the list is booked.</p>"}<p><a class="btn" href="#book">All bookings and reminders</a></p><h2>First day</h2>`:"";
   return top+`<section class="sign"><div class="top"><div class="ja" lang="ja">${c.ja}</div><div class="en">${c.en}</div><div class="when">${fmt(x.d,{weekday:"long",month:"long",day:"numeric"})}${x.d===now?", today":""}</div></div><div class="band"><i></i></div>
 <div class="ends"><button data-day="${pv?.d||""}" ${pv?"":"disabled"}>‹ ${pv?fmt(pv.d):"Start"}</button><button data-day="${nx?.d||""}" ${nx?"":"disabled"}>${nx?fmt(nx.d):"End"} ›</button></div></section>
-<div class="plan"><div><b>Day</b><span>${both(x.day)}</span></div><div><b>Night</b><span>${both(x.night)}</span></div>${x.book?`<div><b>Ticket</b><span>${esc(x.book)} <span class="dim">must be booked ahead</span></span></div>`:""}</div>
+<div class="plan"><div><b>Day</b><span>${both(x.day)}</span></div><div><b>Night</b><span>${both(x.night)}</span></div>${x.book?`<div><b>Ticket</b><span>${esc(x.book)} <span class="dim">must be booked ahead</span></span></div>`:""}${sky(x)?`<div><b>Sky</b><span>${sky(x)}</span></div>`:""}${bed?`<div><b>Sleep</b><span>${esc(bed.name)}${hb[bed.id]?.ref?`<br><span class="dim">Booking ${esc(hb[bed.id].ref)}</span>`:""}</span></div>`:""}</div>
+${day===now&&inTrip&&(hr>=21||hr<5)?`<p class="late">Last trains leave around midnight. First ones start around 5:00.</p>`:""}
 <div class="quick">${bed?`<a class="btn main" target="_blank" rel="noopener" href="${esc(go(bed))}">Take me to the hotel</a>`:""}${x.city!=="travel"?`${inCity(x.city,"night").length?`<a class="btn" href="#${x.city}-night">Bars and clubs</a>`:""}<a class="btn" href="#${x.city}">More in ${c.en}</a>`:""}</div>
 ${inTrip&&day!==now?'<button data-day="'+now+'">Back to today</button>':""}
-${x.at.length?"<h2>Places for this day</h2>"+x.at.map(place).filter(Boolean).map(item).join(""):""}`},
+${at.length?"<h2>Places for this day</h2>"+at.map(place).filter(Boolean).map(p=>item(p,x.d)).join(""):""}
+<h2>Notes for this day</h2><textarea rows="3" data-dnote="${x.d}" id="dnote" aria-label="Notes for this day" placeholder="Ticket numbers, meeting times, ideas">${esc(dnote[x.d])}</textarea>
+${inTrip?near()+`<p class="dim">Back home it is ${new Date().toLocaleString("en-US",{timeZone:"America/New_York",weekday:"long",hour:"numeric",minute:"2-digit"})}.</p>`:""}${sky(x)?'<p class="dim">Weather from Open-Meteo.com</p>':""}`},
+book(){
+  const l=[...T.book].sort((a,b)=>!!done[a.id]-!!done[b.id]||(a.by<b.by?-1:1)),n=l.filter(b=>done[b.id]).length;
+  const g=b=>{const e=dt(b.by);e.setDate(e.getDate()+1);return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Japan: "+b.what)+"&dates="+b.by.replace(/-/g,"")+"/"+iso(e).replace(/-/g,"")+"&details="+encodeURIComponent(b.note)};
+  return `<a class="back" href="#today">‹ Today</a><h2>Bookings</h2><div class="big">${n} of ${l.length} done</div><div class="bar"><i style="width:${n/l.length*100}%"></i></div>
+<p>Put every deadline in your phone’s calendar so it reminds you.</p><p><a class="btn" href="deadlines.ics" target="_blank">Add all to my calendar</a></p>
+${l.map(b=>`<div class="due">${check(b.id,b.what,by(b))}${done[b.id]?"":`<a class="dim" target="_blank" rel="noopener" href="${esc(g(b))}">Add just this to Google Calendar</a>`}</div>`).join("")}`},
 dates(){
   const first=dt(T.start);first.setDate(first.getDate()-first.getDay());
   let h="";
@@ -77,19 +109,20 @@ dates(){
 cities(){
   const now=today(),seen=new Set();
   return `<h2>Where are you?</h2><input id="find" type="search" placeholder="Search bars, food, sights, hotels" aria-label="Search all places" autocomplete="off"><div id="found"></div><div id="line" class="line">${stops.filter(s=>s.city!=="travel").map(s=>{const c=T.cities[s.city],here=s.days.some(d=>d.d===now);const back=seen.has(s.city);seen.add(s.city);
-  return `<a href="#${s.city}" style="--c:${c.color}" class="${here?"here":""}"><i></i><span><b>${c.en}</b> <span lang="ja">${c.ja}</span>${here?' <span class="tag">You are here</span>':""}<small>${span(s.days)}. ${back?"Second stay, for shopping and a last night out":esc(c.about)}</small></span></a>`}).join("")}</div>`},
+  return `<a href="#${s.city}" style="--c:${c.color}" class="${here?"here":""}"><i></i><span><b>${c.en}</b> <span lang="ja">${c.ja}</span>${here?' <span class="tag">You are here</span>':""}<small>${span(s.days)}. ${back?"Second stay, for shopping and a last night out":esc(c.about)}</small></span></a>`}).join("")}</div>${near()}`},
 city(c){
   const C=T.cities[c],ds=T.days.filter(d=>d.city===c),mine=stops.filter(s=>s.city===c);tint(c);
   return `<a class="back" href="#cities">‹ All cities</a><section class="sign"><div class="top"><div class="ja" lang="ja">${C.ja}</div><div class="en">${C.en}</div><div class="when">${mine.map(s=>span(s.days)).join(", then ")}</div></div><div class="band"><i></i></div></section>
 <div class="tiles">${Object.entries(KINDS).map(([k,n])=>{const m=inCity(c,k).length;return m?`<a href="#${c}-${k}"><b>${n}</b><span>${m}</span></a>`:""}).join("")}</div>
-<h2>Our days here</h2>${ds.map(row).join("")}`},
+<h2>Our days here</h2>${ds.map(row).join("")}
+<h2>Add your own place</h2><form class="spend" id="own" data-city="${c}"><input id="on" class="wide" placeholder="Name" aria-label="Name" maxlength="80" required autocomplete="off"><select id="ot" class="wide" aria-label="Type">${Object.entries(KINDS).filter(([k])=>k!=="stay").map(([k,n])=>`<option value="${k}">${n}</option>`).join("")}</select><input id="oo" class="wide" placeholder="Note (optional)" aria-label="Note" maxlength="300" autocomplete="off"><input id="oj" class="wide" placeholder="Name in Japanese, for drivers (optional)" aria-label="Name in Japanese" maxlength="80" autocomplete="off"><button class="main wide">Add place</button></form>`},
 kind(c,k){
   const list=inCity(c,k);tint(c);const areas=k==="night"&&list.length>4?[...new Set(list.map(p=>p.area))]:null;
   return `<a class="back" href="#${c}">‹ ${T.cities[c].en}</a><h2>${KINDS[k]} in ${T.cities[c].en}</h2><div class="chips">${Object.entries(KINDS).filter(([x])=>inCity(c,x).length).map(([x,n])=>`<a class="btn" href="#${c}-${x}" ${x===k?'aria-current="true"':""}>${n}</a>`).join("")}</div>`+
-  (areas?areas.map(a=>`<h3 class="area">${esc(a)}</h3>`+list.filter(p=>p.area===a).map(item).join("")).join(""):list.map(item).join(""))+
+  (areas?areas.map(a=>`<h3 class="area">${esc(a)}</h3>`+list.filter(p=>p.area===a).map(p=>item(p)).join("")).join(""):list.map(p=>item(p)).join(""))+
   (k==="night"?'<p class="dim">Trains stop around midnight and restart around 5:00. Never follow someone who approaches you on the street.</p>':"")},
 hotels(){
-  const st=T.places.filter(p=>p.in).sort((a,b)=>a.in<b.in?-1:1),alt=T.places.filter(p=>p.alt),n=p=>Math.round((dt(p.out)-dt(p.in))/864e5),sum=st.reduce((t,p)=>t+p.yen*n(p),0),ok=st.filter(booked).length;
+  const st=T.places.filter(p=>p.in).sort((a,b)=>a.in<b.in?-1:1),alt=T.places.filter(p=>p.alt),n=p=>Math.round((dt(p.out)-dt(p.in))/864e5),sum=st.reduce((t,p)=>t+(hb[p.id]?.paid||p.yen*n(p)),0),ok=st.filter(booked).length;
   const soon=st.filter(p=>booked(p)&&hb[p.id].free>=today()).sort((a,b)=>hb[a.id].free<hb[b.id].free?-1:1)[0];
   return `<h2>Hotels</h2><div class="big">${ok} of ${st.length} booked</div><div class="bar"><i style="width:${ok/st.length*100}%"></i></div><p>About ${both(yen(sum))} for two, or ${both(yen(sum/2))} each. These are estimates until you book.</p>${soon?`<p><b>Next free-cancel deadline: ${fmt(hb[soon.id].free)}</b>, ${esc(soon.name)}</p>`:""}
 <p class="dim">Choose “free cancellation” and “pay at the hotel” when you can. The cheapest rate is often non-refundable.</p>`+
@@ -98,39 +131,75 @@ hotels(){
 <details ${openH===p.id?"open":""} data-h="${p.id}"><summary>Details and my booking</summary><p>${both(p.note)}</p><p><b>Cancelling:</b> ${both(p.cancel)}</p>
 <label class="check"><input type="checkbox" data-hb="booked" data-id="${p.id}" id="hb-${p.id}" ${h.booked?"checked":""}><span><b>We booked this</b></span></label>
 <label class="field">Free to cancel until<input type="date" data-hb="free" data-id="${p.id}" id="hf-${p.id}" value="${esc(h.free)}"></label>
-<label class="field">Booking number<input data-hb="ref" data-id="${p.id}" id="hr-${p.id}" autocomplete="off" value="${esc(h.ref)}"></label><p class="dim">Saved on this phone only. It never goes online.</p></details></section>`}).join("")+
-  `<h2>Backups</h2>${alt.map(item).join("")}`},
+<label class="field">Real total for the stay, in yen<input data-hb="paid" data-id="${p.id}" id="hp-${p.id}" inputmode="numeric" autocomplete="off" placeholder="Estimate ${yen(p.yen*n(p))}" value="${h.paid?h.paid.toLocaleString("en-US"):""}"></label>
+<label class="field">Booking number<input data-hb="ref" data-id="${p.id}" id="hr-${p.id}" autocomplete="off" value="${esc(h.ref)}"></label><p class="dim">Saved on this phone only. It is never uploaded.</p></details></section>`}).join("")+
+  `<h2>Backups</h2>${alt.map(p=>item(p)).join("")}`},
 money(){
-  const tot=spend.reduce((a,s)=>a+s.yen,0),pc=Math.min(100,tot/T.budget*100),by={};spend.forEach(s=>by[s.cat]=(by[s.cat]||0)+s.yen);
+  const tot=spend.reduce((a,s)=>a+share(s),0),pc=Math.min(100,tot/budget*100),sums={};spend.forEach(s=>{if(!s.settle)sums[s.cat]=(sums[s.cat]||0)+share(s)});
+  const owe=Math.round(spend.reduce((a,s)=>a+(s.settle||(s.split==="both"?s.yen/2:s.split==="friend"?-s.yen/2:0)),0)),now=today(),leftDays=now>=T.start&&now<=T.end?Math.round((dt(T.end)-dt(now))/864e5)+1:0;
   const v=load("conv","1000");
   return `<h2>Yen and dollars</h2><div class="conv"><label for="cy">¥<input id="cy" inputmode="decimal" autocomplete="off" value="${esc(v)}" aria-label="Yen"></label><label for="cd">$<input id="cd" inputmode="decimal" autocomplete="off" value="${num(v)?(num(v)/rate.yen).toFixed(2):""}" aria-label="US dollars"></label>
 <div class="dim">$1 = ¥${rate.yen.toFixed(2)}, ${rate.manual?"set by you":(rate.live?"rate from ":"saved rate from ")+fmt(rate.date,{month:"short",day:"numeric",year:"numeric"})}. ${rate.manual?"":"Updates when you are online. "}Your card’s rate will differ a little.</div>
 <div><button id="setrate">${rate.manual?"Use the live rate":"Set my own rate"}</button></div></div>
 <table><tbody>${[100,500,1000,3000,5000,10000,20000].map(n=>`<tr><td>${yen(n)}</td><td>${usd(n/rate.yen)}</td></tr>`).join("")}</tbody></table>
-<h2>My spending</h2><div class="big">${yen(tot)} <span class="usd" style="font-size:20px">(${usd(tot/rate.yen)})</span></div><div class="bar"><i style="width:${pc}%"></i></div><p class="dim">${tot>T.budget?both(yen(tot-T.budget)+" over"):both(yen(T.budget-tot)+" left")} from a budget of ${both(yen(T.budget))} each. Saved on this phone only.</p>
-<form class="spend" id="spend"><input id="sy" inputmode="numeric" placeholder="Yen" aria-label="Amount in yen" autocomplete="off" required><select id="sc" aria-label="Type">${cats.map(c=>`<option>${c}</option>`).join("")}</select><input id="sn" class="wide" placeholder="What was it? (optional)" aria-label="Note" autocomplete="off" maxlength="80"><button class="main wide">Add</button></form>
-${spend.length?`<table><tbody>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<tr><td><b>${esc(c)}</b></td><td>${both(yen(n))}</td></tr>`).join("")}</tbody></table><h2>Entries</h2>${[...spend].reverse().map(s=>`<div class="call"><span>${esc(s.note||s.cat)}<br><span class="dim">${fmt(s.date)}, ${both(yen(s.yen))}</span></span><button data-del="${s.id}">Remove</button></div>`).join("")}<p><button id="copy">Copy list as a backup</button></p>`:""}`},
+<h2>My spending</h2><div class="big">${yen(tot)} <span class="usd" style="font-size:20px">(${usd(tot/rate.yen)})</span></div><div class="bar"><i style="width:${pc}%"></i></div><p class="dim">${tot>budget?both(yen(tot-budget)+" over"):both(yen(budget-tot)+" left")} from a budget of ${both(yen(budget))} each.${leftDays&&budget>tot?` That is about ${both(yen((budget-tot)/leftDays))} a day, hotels included.`:""} Saved on this phone only.</p><p><button id="setbudget">Change budget</button></p>
+${owe?`<div class="owe"><span><b>${owe>0?"Your friend owes you":"You owe your friend"} ${both(yen(Math.abs(owe)))}</b></span><button id="settle">We settled up</button></div>`:""}
+<form class="spend" id="spend"><input id="sy" inputmode="numeric" placeholder="Yen" aria-label="Amount in yen, the full bill" autocomplete="off" required><select id="sc" aria-label="Type">${cats.map(c=>`<option>${c}</option>`).join("")}</select><select id="sp" class="wide" aria-label="Who paid"><option value="me">Just for me</option><option value="both">I paid for both of us</option><option value="friend">My friend paid for both of us</option></select><input id="sn" class="wide" placeholder="What was it? (optional)" aria-label="Note" autocomplete="off" maxlength="80"><button class="main wide">Add</button></form>
+${spend.length?`<table><tbody>${Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<tr><td><b>${esc(c)}</b></td><td>${both(yen(n))}</td></tr>`).join("")}</tbody></table><h2>Entries</h2>${[...spend].reverse().map(s=>`<div class="call"><span>${esc(s.note||s.cat)}<br><span class="dim">${fmt(s.date)}${s.settle?"":", "+both(yen(s.yen))}${s.split==="both"?", you paid for both":s.split==="friend"?", friend paid for both":""}</span></span><button data-del="${s.id}">Remove</button></div>`).join("")}<p><button id="copy">Copy list as a backup</button></p>`:""}`},
 info(){
-  const sw=state.sw;
   return `<h2>Emergency</h2>${T.help.map(h=>`<div class="call"><span><b>${h[0]}</b>${h[2]?`<br><span class="dim">${h[2]}</span>`:""}</span><a class="btn" href="tel:${h[1]}">${h[1]}</a></div>`).join("")}
-<h2>Say it in Japanese</h2><p class="dim">Tap one to show it full screen.</p>${T.phrases.map((p,i)=>`<button class="phrase" data-phrase="${i}"><b>${p[0]}</b><span lang="ja">${p[1]}</span><br><span class="dim">${p[2]}</span></button>`).join("")}
+<h2>Say it in Japanese</h2><p class="dim">Tap one to show it full screen.</p>${[...new Set(T.phrases.map(p=>p[3]))].map((g,n)=>`<details ${n?"":"open"}><summary>${g}</summary>${T.phrases.map((p,i)=>p[3]!==g?"":`<button class="phrase" data-phrase="${i}"><b>${p[0]}</b><span lang="ja">${p[1]}</span><br><span class="dim">${p[2]}</span></button>`).join("")}</details>`).join("")}
 <h2>Good to know</h2>${T.tips.map(t=>`<details><summary>${t[0]}</summary><ul>${t[1].map(x=>`<li>${both(x)}</li>`).join("")}</ul></details>`).join("")}
-<h2>Book by</h2>${[...T.book].sort((a,b)=>a.by<b.by?-1:1).map(b=>check(b.id,b.what,"By "+fmt(b.by)+(b.note?". "+b.note:""))).join("")}
+<p><a class="btn" href="#book">Bookings and reminders</a></p>
 <h2>Pack</h2>${T.pack.map(p=>check(p[0],p[1])).join("")}
 <h2>My notes</h2><textarea id="notes" rows="5" aria-label="My notes" placeholder="Saved on this phone only">${esc(load("notes",""))}</textarea>
-<h2>This app</h2><p>${sw==="ready"?"Saved on this phone. It works without internet.":sw==="none"?"This copy needs internet. The version you install from its own link works offline.":"Saving for offline use…"}</p><p class="dim">Version ${esc(T.version)}, plan updated ${fmt(T.updated,{month:"short",day:"numeric",year:"numeric"})}.</p>
+<h2>Share and back up</h2><p>Send your hotel bookings, finished bookings, added places and day notes to your friend. They paste the code below in their app.</p><div class="row"><button id="send" class="main">Send to my friend</button><button id="backup">Back up this phone</button></div><p class="dim">The code holds your booking numbers, so only send it to each other. A backup also has your spending and private notes. Keep it in an email to yourself.</p><textarea id="code" rows="3" aria-label="Code from a phone" placeholder="Paste a code here" autocomplete="off"></textarea><p><button id="loadcode">Load code</button> <span id="codemsg" role="status"></span></p>
+<h2>This app</h2><p id="sw">${swText()}</p><p class="dim">Version ${esc(T.version)}, plan updated ${fmt(T.updated,{month:"short",day:"numeric",year:"numeric"})}.</p>
 <details><summary>Put it on your home screen</summary><ul><li><b>Pixel:</b> open the link in Chrome, tap the three dots, then “Add to home screen” or “Install app”.</li><li><b>iPhone:</b> open the link in Safari, tap Share, then “Add to Home Screen”. Leave “Open as Web App” on.</li><li>Open it once from the new icon while online. Then test it in airplane mode.</li></ul></details>`}
 };
 const state={sw:"wait"};
+const swText=()=>state.sw==="ready"?"Saved on this phone. It works without internet.":state.sw==="none"?"This copy needs internet. The version you install from its own link works offline.":"Saving for offline use…";
 let view="today",openH=null;
 function draw(keep){
   const y=scrollY,h=location.hash.slice(1),[c,k]=h.split("-");let html;
   if(T.cities[c]&&c!=="travel"){view="cities";html=k&&KINDS[k]&&inCity(c,k).length?V.kind(c,k):V.city(c)}
-  else{view=["dates","cities","hotels","money","info"].includes(h)?h:"today";html=V[view]()}
+  else{view=["dates","cities","hotels","money","info","book"].includes(h)?h:"today";html=V[view]()}
   main.innerHTML=html;
-  document.querySelectorAll("nav a").forEach(a=>a.hash==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  document.querySelectorAll("nav a").forEach(a=>a.hash==="#"+(view==="book"?"today":view)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   scrollTo(0,keep?y:0)}
-function showCard(html){$("#cardbody").innerHTML=html;$("#card").showModal();navigator.wakeLock?.request("screen").then(l=>$("#card").addEventListener("close",()=>l.release(),{once:true})).catch(()=>{})}
+const canTalk="speechSynthesis" in window;
+function talk(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
+function showCard(html,say){$("#cardbody").innerHTML=html+(canTalk?'<p><button id="talk">Play out loud</button></p>':"");if(canTalk)$("#talk").onclick=()=>talk(say);$("#card").showModal();navigator.wakeLock?.request("screen").then(l=>$("#card").addEventListener("close",()=>l.release(),{once:true})).catch(()=>{})}
+
+/* ---- moving data between phones: a text code, never uploaded ---- */
+const pack=o=>"JT1:"+btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join(""));
+const unpack=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"").match(/JT1:([A-Za-z0-9+/=]+)/)[1]),c=>c.charCodeAt())));
+const str=(v,n)=>typeof v==="string"?v.slice(0,n):"", obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{}, day8=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:"";
+// keep only fields we know, so a damaged code cannot break the app
+function clean(o){
+  const r={kind:o.kind==="backup"?"backup":"share",hotels:{},done:{},mine:[],plan:{},dnote:{}};
+  for(const[k,v]of Object.entries(obj(o.hotels)))if(T.places.some(p=>p.id===k)){const h=obj(v);r.hotels[k]={booked:!!h.booked,free:day8(h.free),ref:str(h.ref,80),paid:+h.paid>0?+h.paid:0}}
+  const ok=new Set([...T.book.map(b=>b.id),...T.pack.map(p=>p[0])]);for(const k in obj(o.done))if(ok.has(k)&&o.done[k]===true)r.done[k]=true;
+  for(const p of Array.isArray(o.mine)?o.mine:[])if(/^my-\w+$/.test(p?.id)&&KINDS[p.type]&&p.type!=="stay"&&T.cities[p.city]&&str(p.name,80))r.mine.push({id:p.id,type:p.type,city:p.city,name:str(p.name,80),area:"Added by us",note:str(p.note,300),ja:str(p.ja,80),price:"",mine:true});
+  const ids=new Set([...T.places,...mine,...r.mine].map(p=>p.id));
+  for(const x of T.days){const l=obj(o.plan)[x.d],n=str(obj(o.dnote)[x.d],2000);if(Array.isArray(l))r.plan[x.d]=[...new Set(l)].filter(i=>ids.has(i));if(n)r.dnote[x.d]=n}
+  if(r.kind==="backup"){r.notes=str(o.notes,20000);r.budget=+o.budget>0?+o.budget:0;r.spend=(Array.isArray(o.spend)?o.spend:[]).filter(s=>s&&isFinite(s.yen)&&day8(s.date)).map((s,i)=>({id:/^\w+$/.test(s.id)?s.id:"r"+i,yen:+s.yen,cat:str(s.cat,40),note:str(s.note,80),date:s.date,...(["both","friend"].includes(s.split)?{split:s.split}:{}),...(isFinite(s.settle)&&s.settle?{settle:+s.settle}:{})}))}
+  return r}
+function take(r){
+  if(r.kind==="backup"){hb=r.hotels;done=r.done;mine=r.mine;plan=r.plan;dnote=r.dnote;spend=r.spend;budget=r.budget||T.budget;save("notes",r.notes);save("spend",spend);save("budget",budget)}
+  else{
+    for(const k in r.hotels){const a=hb[k]||{},b=r.hotels[k];hb[k]={booked:!!a.booked||b.booked,free:b.free||a.free||"",ref:b.ref||a.ref||"",paid:b.paid||a.paid||0}}
+    for(const k in r.done)if(k.startsWith("b-"))done[k]=true;
+    mine=[...mine.filter(p=>!r.mine.some(q=>q.id===p.id)),...r.mine];
+    for(const d in r.plan)plan[d]=[...new Set([...(plan[d]||[]),...r.plan[d]])];
+    for(const d in r.dnote){const a=dnote[d]||"",b=r.dnote[d];dnote[d]=!a||b.includes(a)?b:a.includes(b)?a:a+"\n"+b}}
+  return[["hotels",hb],["done",done],["mine",mine],["plan",plan],["dnote",dnote]].map(([k,v])=>save(k,v)).every(Boolean)}
+async function give(b,kind){
+  const o={kind,hotels:hb,done:kind==="share"?Object.fromEntries(Object.entries(done).filter(([k])=>k.startsWith("b-"))):done,mine,plan,dnote};
+  if(kind==="backup")Object.assign(o,{spend,budget,notes:load("notes","")});
+  const text=(kind==="share"?"Japan trip update. In the app open Help, paste this under Share and back up, then tap Load code.\n\n":"Japan trip backup. To restore it, open Help in the app and paste it under Share and back up.\n\n")+pack(o);
+  if(navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text);b.textContent="Copied. Paste it in a message"}catch{$("#code").value=text;$("#codemsg").textContent="Copy the text in the box and send it."}}
 
 /* ---- events ---- */
 addEventListener("hashchange",()=>draw());
@@ -138,9 +207,18 @@ main.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.day){day=d.day;draw()}
   else if(d.open){day=d.open;location.hash="today"}
-  else if(d.show){const p=place(d.show);showCard(`<div class="ask" lang="ja">ここへ行きたいです。お願いします。</div><div class="jn" lang="ja">${esc(p.ja)}</div>${p.addr?`<div class="ja2" lang="ja">${esc(p.addr.replace(/-/g,"\u2011"))}</div>`:""}${p.tel?`<div class="ja2">${p.tel}</div>`:""}<div class="en2">I would like to go here, please.<br>${esc(p.name)}</div>`)}
-  else if(d.phrase){const p=T.phrases[d.phrase];showCard(`<div class="jn" lang="ja">${p[1]}</div><div class="en2">${p[0]}<br>${p[2]}</div>`)}
+  else if(d.show){const p=place(d.show);showCard(`<div class="ask" lang="ja">ここへ行きたいです。お願いします。</div><div class="jn" lang="ja">${esc(p.ja)}</div>${p.addr?`<div class="ja2" lang="ja">${esc(p.addr.replace(/-/g,"\u2011"))}</div>`:""}${p.tel?`<div class="ja2">${p.tel}</div>`:""}<div class="en2">I would like to go here, please.<br>${esc(p.name)}</div>`,"ここへ行きたいです。お願いします。"+p.ja)}
+  else if(d.phrase){const p=T.phrases[d.phrase];showCard(`<div class="jn" lang="ja">${p[1]}</div><div class="en2">${p[0]}<br>${p[2]}</div>`,p[1])}
   else if(d.del){if(b.dataset.sure){spend=spend.filter(s=>s.id!==d.del);save("spend",spend);draw(true)}else{b.dataset.sure=1;b.textContent="Tap again"}}
+  else if(d.unplan){plan[d.on]=(plan[d.on]||[]).filter(i=>i!==d.unplan);save("plan",plan);draw(true)}
+  else if(d.drop){if(!d.sure){d.sure=1;b.textContent="Tap again to delete";return}mine=mine.filter(p=>p.id!==d.drop);for(const k in plan)plan[k]=plan[k].filter(i=>i!==d.drop);save("mine",mine);save("plan",plan);draw(true)}
+  else if(b.id==="settle"){const n=Math.round(spend.reduce((a,s)=>a+(s.settle||(s.split==="both"?s.yen/2:s.split==="friend"?-s.yen/2:0)),0));spend.push({id:Date.now()+"",yen:0,cat:"Other",note:(n>0?"Friend paid you back ":"You paid your friend back ")+yen(Math.abs(n)),date:today(),settle:-n});save("spend",spend);draw(true)}
+  else if(b.id==="setbudget"){b.outerHTML='<form id="bf" style="display:flex;gap:8px"><input id="bv" inputmode="numeric" aria-label="Budget in yen" placeholder="Budget in yen"><button class="main">Save</button></form>';$("#bv").focus()}
+  else if(b.id==="send")give(b,"share");
+  else if(b.id==="backup")give(b,"backup");
+  else if(b.id==="loadcode"){let r;try{r=clean(unpack($("#code").value))}catch{$("#codemsg").textContent="That code is not complete. Copy the whole message and try again.";return}
+    if(r.kind==="backup"&&!d.sure){d.sure=1;b.textContent="Replace everything on this phone?";return}
+    const ok=take(r);draw(true);$("#codemsg").textContent=ok?"Loaded. Your bookings and places are up to date.":"This phone is not letting the app save."}
   else if(b.id==="setrate"){
     if(rate.manual){rate={...T.rate};save("rate",rate);draw(true);getRate()}
     else{b.outerHTML='<form id="rf" style="display:flex;gap:8px"><input id="rv" inputmode="decimal" aria-label="Yen for one dollar" placeholder="Yen for $1"><button class="main">Save</button></form>';$("#rv").focus()}}
@@ -149,34 +227,39 @@ main.addEventListener("click",e=>{
 main.addEventListener("submit",e=>{
   e.preventDefault();
   if(e.target.id==="rf"){const v=num($("#rv").value);if(v>50&&v<400){rate={yen:v,date:today(),manual:true};save("rate",rate);draw(true)}else $("#rv").setAttribute("placeholder","Try a number like 162"),$("#rv").value=""}
+  if(e.target.id==="bf"){const v=num($("#bv").value.replace(/[¥\s]/g,""));if(v>0){budget=Math.round(v);save("budget",budget);draw(true)}else $("#bv").value=""}
+  if(e.target.id==="own"){const n=$("#on").value.trim();if(!n)return;const p={id:"my-"+Date.now().toString(36),type:$("#ot").value,city:e.target.dataset.city,name:n,area:"Added by us",note:$("#oo").value.trim(),ja:$("#oj").value.trim(),price:"",mine:true};
+    mine.push(p);save("mine",mine);location.hash=p.city+"-"+p.type}
   if(e.target.id==="spend"){const v=num($("#sy").value.replace(/[¥\s]/g,""));if(!(v>0)){$("#sy").value="";$("#sy").focus();return}
-    spend.push({id:Date.now()+"",yen:Math.round(v),cat:$("#sc").value,note:$("#sn").value.trim(),date:today()});
+    spend.push({id:Date.now()+"",yen:Math.round(v),cat:$("#sc").value,note:$("#sn").value.trim(),date:today(),split:$("#sp").value});
     const ok=save("spend",spend);draw(true);if(!ok)$("#spend").insertAdjacentHTML("afterend","<p>This phone is not letting the app save. Your entry will be lost when you close it.</p>")}
 });
 main.addEventListener("input",e=>{
   const t=e.target,v=num(t.value.replace(/[¥$\s]/g,""));
   if(t.id==="cy"){$("#cd").value=v?(v/rate.yen).toFixed(2):"";save("conv",t.value)}
   if(t.id==="cd"){const y=v?Math.round(v*rate.yen).toLocaleString("en-US"):"";$("#cy").value=y;save("conv",y)}
-  if(t.id==="find"){const q=t.value.trim().toLowerCase(),r=q?T.places.filter(p=>[p.name,p.area,p.note,KINDS[p.type],T.cities[p.city].en,p.ja].join(" ").toLowerCase().includes(q)):[];
+  if(t.id==="find"){const q=t.value.trim().toLowerCase(),r=q?all().filter(p=>[p.name,p.area,p.note,KINDS[p.type],T.cities[p.city].en,p.ja].join(" ").toLowerCase().includes(q)):[];
     $("#line").hidden=!!q;$("#found").innerHTML=q?r.map(p=>item(p)).join("")||"<p>Nothing matches. Try a shorter word, like ramen or club.</p>":""}
+  if(t.dataset.dnote){dnote[t.dataset.dnote]=t.value;save("dnote",dnote)}
   if(t.id==="notes")save("notes",t.value)});
 main.addEventListener("focusin",e=>{if(e.target.id==="cy"||e.target.id==="cd")e.target.select()});
 main.addEventListener("toggle",e=>{const h=e.target.dataset?.h;if(h){if(e.target.open)openH=h;else if(openH===h)openH=null}},true);
-main.addEventListener("change",e=>{const f=e.target.dataset?.hb;if(f){const id=e.target.dataset.id;hb[id]={...hb[id],[f]:f==="booked"?e.target.checked:e.target.value.trim()};save("hotels",hb);if(f!=="ref")draw(true)}const c=e.target.dataset?.check;if(c){done[c]=e.target.checked;save("done",done)}});
+main.addEventListener("change",e=>{const f=e.target.dataset?.hb;if(f){const id=e.target.dataset.id;hb[id]={...hb[id],[f]:f==="booked"?e.target.checked:f==="paid"?Math.round(num(e.target.value.replace(/[¥\s]/g,"")))||0:e.target.value.trim()};save("hotels",hb);if(f!=="ref")draw(true)}const c=e.target.dataset?.check;if(c){done[c]=e.target.checked;save("done",done);if(view==="book")draw(true)}
+  const q=e.target.dataset?.plan,to=e.target.value;if(q&&to){plan[to]=[...new Set([...(plan[to]||[]),q])];save("plan",plan);e.target.outerHTML=`<button data-open="${to}">Added. Open ${fmt(to)}</button>`}});
 document.querySelector('nav a[href="#today"]').onclick=()=>{day=null;if(view==="today")draw()};
-$("#close").onclick=()=>$("#card").close();
+$("#close").onclick=()=>{if(canTalk)speechSynthesis.cancel();$("#card").close()};
 $("#update").onclick=()=>location.reload();
 
 /* ---- online, offline and updates ---- */
 const net=()=>$("#net").textContent=navigator.onLine?"Online":"Offline, using saved copy";
 async function look(){
-  if(!navigator.onLine)return;getRate();
+  if(!navigator.onLine)return;getRate();getWeather();
   try{const r=await fetch("trip.js?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
     const m=(await r.text()).match(/version:\s*"([^"]+)"/);if(m&&m[1]!==T.version)$("#update").hidden=false}catch{}}
 addEventListener("online",()=>{net();look()});addEventListener("offline",net);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){net();look();if(!typing()&&view==="today")draw(true)}});
 net();draw();look();
-const setSW=s=>{state.sw=s;if(view==="info"&&!typing())draw(true)};
+const setSW=s=>{state.sw=s;const e=$("#sw");if(e)e.textContent=swText()};
 try{
   navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>setSW("ready")).catch(()=>setSW("none"));
   navigator.storage?.persist?.().catch(()=>{});
