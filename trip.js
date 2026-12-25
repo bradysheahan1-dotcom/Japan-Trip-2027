@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.14",
+  version: "2026-12-25.15",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
@@ -181,6 +181,7 @@ window.TRIP = {
     { id:"b-teamlab", by:"2027-05-16", what:"teamLab for Thursday June 3", note:"Timed tickets sell out days ahead." },
     { id:"b-ins", by:"2027-04-30", what:"Travel medical insurance for each of you", note:"Often about $30–$60 for three weeks. Get medical, evacuation and trip delay cover. Read what it leaves out, such as alcohol and driving." },
     { id:"b-ball", by:"2027-04-15", what:"Optional: baseball in Osaka, June 11–13", note:"Orix host the Giants. Check the stadium and start times, because they were not out in December." },
+    { id:"b-esim", by:"2027-05-20", what:"Travel eSIM for each phone, 20 GB for 30 days", note:"About $23–$25 each from Airalo or Nomad. Check first that your phone is unlocked. Setup steps are in Help, Phone data." },
     { id:"b-vjw", by:"2027-05-20", what:"Visit Japan Web entry QR code", note:"Free. Ignore sites that charge." },
     { id:"b-zama", by:"2027-05-05", what:"Nissan Heritage Collection slot", note:"Booking opens at noon Japan time on the 5th of each month. Check which month covers June." }
   ],
@@ -273,6 +274,7 @@ window.TRIP = {
     ["Shopping and tax refund",["Spend at least ¥5,000 in a participating shop and show your passport.","You pay the full price, then go through the customs check at Narita before you check in.","Knives go in a checked bag.","Don Quijote’s tourist coupon takes 5% off ¥10,000 or more, on top of the tax refund. Game consoles are left out. Bic Camera’s takes up to 7% off. Look up both coupons before you pay, because they change.","Yodobashi has no tourist coupon."]],
     ["Car and Toronto",["Skyway Self Park is at 7855 Finch Ave W, not the old Dixon Road address. The phone is answered 24/7: 1-800-474-3820.","You keep your keys. Hide everything in the car, including the jump pack.","Test the car battery before you go. Keep the jump pack in the cabin, not the trunk, in case the trunk will not open with a dead battery. Know how to use the metal key inside your key fob.","Ask your insurer before you go if you are covered in Canada, including while the car is parked.","After you land it will feel like the middle of the night. Do not drive if you are sleepy. Nap or get a room first.","The Falls light up at about 8:30 pm and had fireworks at 10 pm in summer 2026. Only stay for them if you have slept.","Whoever shares the driving needs to be covered by the car’s insurance.","Keep your receipts. Declare what you bought at both borders if asked, and keep shopping out of sight in the car."]],
     ["If something goes wrong",["Flight cancelled or late: open the ZIPAIR app first and take the next flight they offer. Keep receipts and message your insurer.","Bullet trains can stop in heavy rain in June. Leave a day early if a typhoon is coming on June 16–18, so you do not miss the flight home.","Earthquake: drop, cover, hold on. Near the sea, go uphill at once and do not wait for a warning.","Lost passport: tell the police, then the US Embassy in Tokyo. Keep a photo of it on both phones.","Card stolen or a strange charge: freeze it in your bank app, then call the bank. Carry two cards in different places.","Feel suddenly very drunk or sick: tell your friend, leave together and call 119."]],
+    ["Phone data (eSIM)",["At home on Wi-Fi, a few days before: buy the eSIM in the Airalo or Nomad app and tap install. Do not delete it, because it may not install twice.","iPhone: Settings, Cellular. Name the new line Japan. Leave your US line as the main one for now.","Pixel 6: Settings, Network and internet, SIMs. It can only run one eSIM at a time next to a plastic SIM. If your US line is also an eSIM, it goes off while the Japan one is on.","When you land: choose Japan for mobile data and turn its data roaming on.","Turn data roaming off on your US line. Verizon and AT&T charge about $12 a day if it uses data.","iPhone: also turn off Allow Cellular Data Switching.","No signal? Turn airplane mode on and off, then restart. If one phone still fails, share data from the other with its hotspot."]],
     ["Phone calls",["Most travel eSIMs are data only, so 110 and 119 may not connect. Keep your US line switched on for emergencies, or ask staff to call."]]
   ]
 };
