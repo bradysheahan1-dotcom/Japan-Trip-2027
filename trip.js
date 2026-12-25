@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.8",
+  version: "2026-12-25.9",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads
@@ -55,8 +55,8 @@ window.TRIP = {
       steps:[["11:00", "Sleep in"], ["13:00", "Osaka Castle Park, or the Suzuka race if you want more cars", "osakacastle"], ["16:00", "Shinsekai arcades and fried skewers", "shinsekai"], ["18:00", "Rest and change"], ["20:30", "Cinquecento, or the Osaka Pub Crawl", "cinquecento"], ["23:30", "Clubs. This is the best Saturday of the trip", "giraffe"]], rain:"Stay in the Shinsekai arcades and skip the castle." },
     { d:"2027-06-13", t:"Nara deer park", city:"osaka", day:"Nara deer park, ¥680 each way on the Kintetsu line", night:"Last Osaka dinner", at:["nara", "mizuno", "dotonbori", "h-osaka"],
       steps:[["11:00", "Recover"], ["12:00", "Kintetsu train to Nara, ¥680 each way", "nara"], ["13:00", "Feed the deer and see the big temple"], ["17:00", "Back to Osaka"], ["18:30", "Okonomiyaki at Mizuno, about 45 minutes in line", "mizuno"], ["20:30", "Last walk through Dotonbori, then pack", "dotonbori"]], rain:"Swap Nara for shopping in the covered streets by your hotel." },
-    { d:"2027-06-14", t:"Train to Nagoya", city:"nagoya", day:"Bullet train to Nagoya, about ¥6,700", night:"Nagoya food and bars", at:["osu", "yabaton", "yamachan", "hub-sakae", "h-nagoya"],
-      steps:[["10:00", "Check out"], ["11:00", "Bullet train to Nagoya, about ¥6,700"], ["12:30", "Leave bags at the hotel", "h-nagoya"], ["13:30", "Osu shopping street", "osu"], ["17:00", "Hotel hot spring bath"], ["18:30", "Miso pork at Yabaton", "yabaton"], ["20:30", "Chicken wings and beer, then HUB", "yamachan"]], rain:"Osu has covered arcades, so it still works." },
+    { d:"2027-06-14", t:"Train to Nagoya", city:"nagoya", day:"Kintetsu train to Nagoya, about ¥4,990", night:"Nagoya food and bars", at:["osu", "yabaton", "yamachan", "hub-sakae", "h-nagoya"],
+      steps:[["10:00", "Check out"], ["11:00", "Kintetsu train from Osaka-Namba to Nagoya, about ¥4,990 and 2 hours. The bullet train is about ¥6,700"], ["13:15", "Leave bags at the hotel", "h-nagoya"], ["14:00", "Osu shopping street", "osu"], ["17:00", "Hotel hot spring bath"], ["18:30", "Miso pork at Yabaton", "yabaton"], ["20:30", "Chicken wings and beer, then HUB", "yamachan"]], rain:"Osu has covered arcades, so it still works." },
     { d:"2027-06-15", t:"Toyota Automobile Museum", city:"nagoya", day:"Toyota Automobile Museum, 9:30–17:00", night:"Nagoya", at:["toyota", "nagoyacastle", "horaiken", "idcafe", "h-nagoya"],
       steps:[["9:30", "Train to Geidai-dori Station"], ["10:30", "Toyota Automobile Museum, open 9:30–17:00", "toyota"], ["14:00", "Back toward the city"], ["15:30", "Nagoya Castle from the outside", "nagoyacastle"], ["18:00", "Eel over rice at Horaiken. Check that it is open", "horaiken"], ["21:00", "iD Cafe if you want a club. Check it is open on a Tuesday", "idcafe"]], rain:"The car museum is indoors." },
     { d:"2027-06-16", t:"Liberty Walk, train to Tokyo", city:"tokyo", day:"Liberty Walk headquarters at 10:00, then bullet train to Tokyo, about ¥11,100", night:"Shibuya", at:["liberty-walk", "uobei", "h-shibuya"],
@@ -166,19 +166,32 @@ window.TRIP = {
   ],
   book: [
     { id:"b-hotels", by:"2027-01-31", what:"Hotels with free cancellation, Gotemba first", note:"Race weekend could sell out. Details are in the Hotels tab." },
-    { id:"b-gtr", by:"2027-01-31", what:"GT-R drive for Wednesday June 2", note:"Get two answers in writing: what damage could cost you, and the refund if Daikoku closes." },
+    { id:"b-gtr", by:"2027-01-31", what:"GT-R drive for Wednesday June 2", note:"Ichioku takes drivers from 23. Basic damage cover is included, but a repair-time charge is not. Get two answers in writing: the most you could owe, and the refund if Daikoku closes." },
     { id:"b-ryokan", by:"2027-02-28", what:"Traditional inn for June 8 and pods for June 18", note:"" },
     { id:"b-poke", by:"2027-03-12", what:"PokéPark lottery for Tuesday June 1", note:"Open March 1–12." },
     { id:"b-museum", by:"2027-03-31", what:"Nintendo Museum drawing for June 7, 9 or 14", note:"Open all of March. You each need a Nintendo Account." },
     { id:"b-race", by:"2027-03-05", what:"Fuji 24 Hours tickets", note:"Sales opened March 5 in 2026. Ask for the ages 16–25 price." },
     { id:"b-pay", by:"2027-04-07", what:"Check the Nintendo Museum result and pay", note:"Results come on April 1." },
-    { id:"b-usj", by:"2027-04-09", what:"Universal Studios for Thursday June 10", note:"Pick an Express Pass that names Nintendo World." },
+    { id:"b-usj", by:"2027-04-09", what:"Universal Studios for Thursday June 10", note:"Buy early, prices can go up after sales open. If you want an Express Pass, pick one that names Nintendo World." },
     { id:"b-idp", by:"2027-04-30", what:"International Driving Permit from AAA", note:"$20 and two passport photos. You cannot get one in Japan." },
     { id:"b-sky", by:"2027-05-16", what:"Shibuya Sky sunset ticket for May 31", note:"On sale at 11 am in Buffalo on May 16." },
     { id:"b-crawl", by:"2027-05-16", what:"Pub crawl for May 29 and food tour for May 30", note:"" },
     { id:"b-teamlab", by:"2027-05-16", what:"teamLab for Thursday June 3", note:"Timed tickets sell out days ahead." },
     { id:"b-vjw", by:"2027-05-20", what:"Visit Japan Web entry QR code", note:"Free. Ignore sites that charge." },
     { id:"b-zama", by:"2027-05-05", what:"Nissan Heritage Collection slot", note:"Booking opens at noon Japan time on the 5th of each month. Check which month covers June." }
+  ],
+  // id, what, yen saved per person, easy or big, how, link
+  save: [
+    ["s-hotel", "Beat the hotel estimates by ¥2,000 a night", 20000, "easy", "Compare Agoda, Booking.com and the hotel’s own site, with tax included. Book free cancellation now, check again in April and May, and rebook if it drops.", "https://budgetyen.com/blog/japan-hotel-booking-guide-2026/"],
+    ["s-drink", "Start nights with all-you-can-drink", 14000, "easy", "Izakaya deals run about ¥1,500–¥2,500 for one to two hours, plus a seat charge of ¥200–¥1,000. Go to clubs early too. ATOM was ¥1,900 early and ¥4,500 later. This assumes ¥2,000 saved on each of 7 nights.", "https://www.gotokyo.org/en/story/guide/pub-grub-decoded-a-guide-to-japanese-izakaya/index.html"],
+    ["s-card", "Use a card with no foreign fee, and always choose yen", 9000, "easy", "Many US cards add about 3%. If a machine asks “dollars or yen?”, pick yen. Dollars can cost up to 10% more. This assumes ¥300,000 on the card.", "https://kanko-map.com/en/japan-cash-money-guide/"],
+    ["s-super", "Supermarket dinners on quiet nights", 6000, "easy", "Look for 半額 (half price) stickers in the last hour or two before closing. This assumes six dinners.", "https://tokyocheapo.com/food-and-drink/supermarket-bento-half-price/"],
+    ["s-bag", "Share one checked bag home", 5500, "easy", "You are on the same flight, so split one 30 kg bag instead of buying two. Add it online at least 48 hours before.", "https://www.zipair.net/en/service/package"],
+    ["s-kodama", "Slower bullet train, Nagoya to Tokyo", 2100, "easy", "Platt Kodama starts at about ¥9,000 from Monday to Thursday, and yours is a Wednesday. It takes about 2 hours 40 minutes. Book by the day before. You cannot switch trains.", "https://jr-shinkansen.net/en/articles/purakoma/"],
+    ["s-kintetsu", "Kintetsu train, Osaka to Nagoya", 1700, "easy", "About ¥4,990 instead of ¥6,700. It leaves from Osaka-Namba, close to your hotel, and takes about 2 hours. A bus is about ¥2,400–¥3,300 and 3 hours.", "https://alittlejapan.com/scenic-trains-kansai/"],
+    ["s-arrive", "Airport bus when you land", 950, "easy", "¥1,500 to Tokyo Station, then a short JR ride to Shinjuku. It can get stuck in traffic, so take the train if you are tired.", "https://www.thejapanpro.com/blog/narita-airport-to-tokyo/"],
+    ["s-ride", "Get a ride to and from Pearson", 17000, "big", "Your flight leaves at 12:20, so a morning drop-off skips both the bus and the airport hotel.", ""],
+    ["s-express", "Skip the Universal Express Pass", 12200, "big", "Be at the gate before opening and grab the free Nintendo World timed ticket in the app. Rainy June weekdays are quieter, but entry is not guaranteed.", "https://www.signpostjapan.online/universal-studios-japan-tickets/"]
   ],
   pack: [
     ["p-pass","Passport"],["p-lic","Original US licence and the paper driving permit"],["p-card","Real credit card, not debit, for the GT-R"],["p-cash","Some cash, plus a low-limit card for nights out"],
@@ -253,7 +266,7 @@ window.TRIP = {
     ["Nights out",["Clubs are 20 and over. Carry your actual passport.","Trains stop around midnight and restart around 5:00. All-night karaoke is about ¥3,000 and beats a long taxi ride.","Never follow anyone who approaches you on the street, even in good English.","If a new match insists on one particular bar, pick the place yourself.","Keep hold of your drink.","If a bill is outrageous, call 110 or walk to the nearest police box (交番, kōban)."]],
     ["Trains and cards",["iPhone: Welcome Suica Mobile works with Apple Pay.","Pixel 6 bought in the US: it cannot be a Suica card. Buy a plastic Welcome Suica at Narita. It lasts 28 days, and leftover money is not refunded.","Narita to Shinjuku: Skyliner plus a JR train is ¥2,670–¥2,840. The direct Narita Express is about ¥3,330.","Buy bullet train tickets in the smartEX app. You do not need a Japan Rail Pass."]],
     ["GT-R day",["Bring your original licence, passport, the paper 1949 Geneva permit and a real credit card. Photos are refused.","Do not drink at all if you are driving. Passengers can be charged too.","Driving is on the left.","After any crash, call 110. Without a police report, insurance may not pay."]],
-    ["Shopping and tax refund",["Spend at least ¥5,000 in a participating shop and show your passport.","You pay the full price, then go through the customs check at Narita before you check in.","Knives go in a checked bag."]],
+    ["Shopping and tax refund",["Spend at least ¥5,000 in a participating shop and show your passport.","You pay the full price, then go through the customs check at Narita before you check in.","Knives go in a checked bag.","Don Quijote’s tourist coupon takes 5% off ¥10,000 or more, on top of the tax refund. Game consoles are left out. Bic Camera’s takes up to 7% off. Look up both coupons before you pay, because they change.","Yodobashi has no tourist coupon."]],
     ["Phone calls",["Most travel eSIMs are data only, so 110 and 119 may not connect. Keep your US line switched on for emergencies, or ask staff to call."]]
   ]
 };

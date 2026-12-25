@@ -92,3 +92,4 @@ form.spend+*,textarea+p{margin-top:12px}
 #trgo{width:100%;margin-top:8px}#trmsg a{color:inherit}.result{background:var(--fill);border-radius:10px;padding:16px;margin:10px 0}.result>div:first-child{font-size:28px;font-weight:700;line-height:1.35;margin-bottom:12px;overflow-wrap:anywhere}
 .hello{border:2px solid var(--ink);border-radius:10px;padding:16px;margin-bottom:20px}.hello h2{margin:0 0 8px}.hello ol,.hello ul{margin-bottom:12px;font-size:17px}.hello svg{width:20px;height:20px;vertical-align:-4px}
 .guide{list-style:none;padding:0}.guide li{margin:0;padding:7px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:74px 1fr;gap:8px}
+.how{margin:0 0 10px 40px;font-size:15px}.how a{color:inherit}#saver h3{margin-top:18px}#saver .check:has(:checked) b{text-decoration:none;color:var(--ink)}

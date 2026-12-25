@@ -27,8 +27,9 @@ DTSTAMP:20261225T000000Z
 DTSTART;VALUE=DATE:20270131
 DTEND;VALUE=DATE:20270201
 SUMMARY:Japan: GT-R drive for Wednesday June 2
-DESCRIPTION:Get two answers in writing: what damage could cost you\, and 
- the refund if Daikoku closes.
+DESCRIPTION:Ichioku takes drivers from 23. Basic damage cover is included
+ \, but a repair-time charge is not. Get two answers in writing: the most
+  you could owe\, and the refund if Daikoku closes.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -142,7 +143,8 @@ DTSTAMP:20261225T000000Z
 DTSTART;VALUE=DATE:20270409
 DTEND;VALUE=DATE:20270410
 SUMMARY:Japan: Universal Studios for Thursday June 10
-DESCRIPTION:Pick an Express Pass that names Nintendo World.
+DESCRIPTION:Buy early\, prices can go up after sales open. If you want an
+  Express Pass\, pick one that names Nintendo World.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY

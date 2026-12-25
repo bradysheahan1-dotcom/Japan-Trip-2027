@@ -77,6 +77,11 @@ let done=load("done",{}), spend=load("spend",[]), hb=load("hotels",{}), mine=loa
 const today=()=>iso(new Date(Date.now()-18e6));
 const cats=["Food","Drinks and clubs","Trains","Hotels","Tickets","Shopping","Other"];
 
+const saver=()=>{const got=T.save.filter(x=>done[x[0]]).reduce((a,x)=>a+x[2],0),easy=T.save.filter(x=>x[3]==="easy").reduce((a,x)=>a+x[2],0);
+  const li=k=>T.save.filter(x=>x[3]===k).map(x=>`<div class="due">${check(x[0],x[1],"")}<div class="how"><b>About ${both(yen(x[2]))} each</b><br>${both(x[4])}${x[5]?` <a target="_blank" rel="noopener" href="${esc(x[5])}">More</a>`:""}</div></div>`).join("");
+  return `<details id="saver" ${saveOpen?"open":""}><summary>Ways to save, about ${both(yen(easy))} each</summary><p class="dim">Tick the ones you will do. These are estimates per person.</p><p><b id="saved">${got?"Your picks save about "+both(yen(got))+" each":"Nothing picked yet"}</b></p><h3>Easy wins</h3>${li("easy")}<h3>Bigger choices</h3>${li("big")}<p class="dim">Do not cut damage cover on the GT-R or free cancellation on hotels.</p></details>`};
+let saveOpen=false;
+
 /* ---- first-time help: put it on the phone, then where things are ---- */
 const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 let ask=null,seen=load("seen",{});
@@ -164,6 +169,7 @@ money(){
 <div class="dim">$1 = ¥${rate.yen.toFixed(2)}, ${rate.manual?"set by you":(rate.live?"rate from ":"saved rate from ")+fmt(rate.date,{month:"short",day:"numeric",year:"numeric"})}. ${rate.manual?"":"Updates when you are online. "}Your card’s rate will differ a little.</div>
 <div><button id="setrate">${rate.manual?"Use the live rate":"Set my own rate"}</button></div></div>
 <table><tbody>${[100,500,1000,3000,5000,10000,20000].map(n=>`<tr><td>${yen(n)}</td><td>${usd(n/rate.yen)}</td></tr>`).join("")}</tbody></table>
+${saver()}
 <h2>My spending</h2><div class="big">${yen(tot)} <span class="usd" style="font-size:20px">(${usd(tot/rate.yen)})</span></div><div class="bar"><i style="width:${pc}%"></i></div><p class="dim">${tot>budget?both(yen(tot-budget)+" over"):both(yen(budget-tot)+" left")} from a budget of ${both(yen(budget))} each.${leftDays&&budget>tot?` That is about ${both(yen((budget-tot)/leftDays))} a day, hotels included.`:""} Saved on this phone only.</p><p><button id="setbudget">Change budget</button></p>
 ${owe?`<div class="owe"><span><b>${owe>0?"Your friend owes you":"You owe your friend"} ${both(yen(Math.abs(owe)))}</b></span><button id="settle">We settled up</button></div>`:""}
 <form class="spend" id="spend"><input id="sy" inputmode="numeric" placeholder="Yen" aria-label="Amount in yen, the full bill" autocomplete="off" required><select id="sc" aria-label="Type">${cats.map(c=>`<option>${c}</option>`).join("")}</select><select id="sp" class="wide" aria-label="Who paid"><option value="me">Just for me</option><option value="both">I paid for both of us</option><option value="friend">My friend paid for both of us</option></select><input id="sn" class="wide" placeholder="What was it? (optional)" aria-label="Note" autocomplete="off" maxlength="80"><button class="main wide">Add</button></form>
@@ -242,7 +248,7 @@ const str=(v,n)=>typeof v==="string"?v.slice(0,n):"", obj=v=>v&&typeof v==="obje
 function clean(o){
   const r={kind:o.kind==="backup"?"backup":"share",hotels:{},done:{},mine:[],plan:{},dnote:{}};
   for(const[k,v]of Object.entries(obj(o.hotels)))if(T.places.some(p=>p.id===k)){const h=obj(v);r.hotels[k]={booked:!!h.booked,free:day8(h.free),ref:str(h.ref,80),paid:+h.paid>0?+h.paid:0}}
-  const ok=new Set([...T.book.map(b=>b.id),...T.pack.map(p=>p[0])]);for(const k in obj(o.done))if(ok.has(k)&&o.done[k]===true)r.done[k]=true;
+  const ok=new Set([...T.book.map(b=>b.id),...T.pack.map(p=>p[0]),...T.save.map(x=>x[0])]);for(const k in obj(o.done))if(ok.has(k)&&o.done[k]===true)r.done[k]=true;
   for(const p of Array.isArray(o.mine)?o.mine:[])if(/^my-\w+$/.test(p?.id)&&KINDS[p.type]&&p.type!=="stay"&&T.cities[p.city]&&str(p.name,80))r.mine.push({id:p.id,type:p.type,city:p.city,name:str(p.name,80),area:"Added by us",note:str(p.note,300),ja:str(p.ja,80),price:"",mine:true});
   const ids=new Set([...T.places,...mine,...r.mine].map(p=>p.id));
   for(const x of T.days){const l=obj(o.plan)[x.d],n=str(obj(o.dnote)[x.d],2000);if(Array.isArray(l))r.plan[x.d]=[...new Set(l)].filter(i=>ids.has(i));if(n)r.dnote[x.d]=n}
@@ -323,8 +329,8 @@ main.addEventListener("input",e=>{
   if(t.id==="trin"&&!canHear){clearTimeout(trWait);trWait=setTimeout(()=>{if(t.isConnected&&t.value.trim()&&t.value.trim()!==tr.text)translate(t.value)},1800)}
   if(t.id==="notes")save("notes",t.value)});
 main.addEventListener("focusin",e=>{if(e.target.id==="cy"||e.target.id==="cd")e.target.select()});
-main.addEventListener("toggle",e=>{const h=e.target.dataset?.h;if(h){if(e.target.open)openH=h;else if(openH===h)openH=null}},true);
-main.addEventListener("change",e=>{const f=e.target.dataset?.hb;if(f){const id=e.target.dataset.id;hb[id]={...hb[id],[f]:f==="booked"?e.target.checked:f==="paid"?Math.round(num(e.target.value.replace(/[¥\s]/g,"")))||0:e.target.value.trim()};save("hotels",hb);if(f!=="ref")draw(true)}const c=e.target.dataset?.check;if(c){done[c]=e.target.checked;save("done",done);if(view==="book")draw(true)}
+main.addEventListener("toggle",e=>{if(e.target.id==="saver")saveOpen=e.target.open;const h=e.target.dataset?.h;if(h){if(e.target.open)openH=h;else if(openH===h)openH=null}},true);
+main.addEventListener("change",e=>{const f=e.target.dataset?.hb;if(f){const id=e.target.dataset.id;hb[id]={...hb[id],[f]:f==="booked"?e.target.checked:f==="paid"?Math.round(num(e.target.value.replace(/[¥\s]/g,"")))||0:e.target.value.trim()};save("hotels",hb);if(f!=="ref")draw(true)}const c=e.target.dataset?.check;if(c){done[c]=e.target.checked;save("done",done);if(view==="book")draw(true);if(c.startsWith("s-")){saveOpen=true;draw(true)}}
   const q=e.target.dataset?.plan,to=e.target.value;if(q&&to){plan[to]=[...new Set([...(plan[to]||[]),q])];save("plan",plan);e.target.outerHTML=`<button data-open="${to}">Added. Open ${fmt(to)}</button>`}});
 document.querySelector('nav a[href="#today"]').onclick=()=>{day=null;if(view==="today")draw()};
 $("#close").onclick=()=>{if(canTalk)speechSynthesis.cancel();$("#card").close()};
