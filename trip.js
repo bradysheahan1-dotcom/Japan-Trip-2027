@@ -1,7 +1,7 @@
 // Everything about the trip lives here. To update the app, edit this file and
 // raise `version`. Keep it public-safe: no names, confirmation numbers or passport details.
 window.TRIP = {
-  version: "2026-12-25.16",
+  version: "2026-12-25.17",
   updated: "2026-12-25",
   start: "2027-05-26", end: "2027-06-19", fly: "2027-05-27",
   rate: { yen: 162, date: "2026-12-25" }, // yen per dollar, used until a live rate loads

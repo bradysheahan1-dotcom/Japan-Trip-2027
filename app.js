@@ -232,15 +232,19 @@ async function translate(text){
   trMsg(out?"":`${navigator.onLine?"The free service did not answer.":"You are offline."} <a target="_blank" rel="noopener" href="${esc(gLink())}">Use Google Translate</a>, which also works offline if you download Japanese in it.`);
   trSay()}
 function listen(){
-  if(rec){rec.stop();return}
+  // Some phones never report that listening ended, so a tap on stop and a timer both end it here.
+  if(rec){const r=rec;r.stopped=true;try{r.stop()}catch{}setTimeout(()=>r.finish(),1200);$("#mic").textContent="Stopping…";return}
   const m=$("#mic"),label=m.textContent;if(canTalk)speechSynthesis.cancel();
-  let heard="",err="";const r=rec=new Rec();r.lang=tr.from==="en"?"en-US":"ja-JP";r.interimResults=true;r.continuous=false;
+  let heard="",err="",timer=0;const r=rec=new Rec();r.lang=tr.from==="en"?"en-US":"ja-JP";r.interimResults=true;r.continuous=false;
+  const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>r.finish(),ms)};
   m.textContent="Listening… tap to stop";m.classList.add("live");trMsg("");
-  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(" ");const i=$("#trin");if(i&&rec===r)i.value=heard};
+  r.onstart=()=>wait(10000);
+  r.onresult=e=>{if(rec!==r)return;heard=[...e.results].map(x=>x[0].transcript).join(" ");const i=$("#trin");if(i)i.value=heard;wait(4000)};
   r.onerror=e=>{err=e.error};
-  r.onend=()=>{if(rec!==r)return;rec=null;if(m.isConnected){m.textContent=label;m.classList.remove("live")}if(view!=="speak")return;
-    if(heard.trim())translate(heard);else if(err!=="aborted")trMsg(err==="not-allowed"||err==="service-not-allowed"?"The microphone is blocked. Allow it for this app in your phone’s settings.":err==="network"?"Listening needs internet. You can type instead.":"I did not hear anything. Try again, closer to the phone.")};
-  try{r.start()}catch{rec=null;m.textContent=label;m.classList.remove("live");trMsg("The microphone did not start. You can type instead.")}}
+  r.finish=()=>{clearTimeout(timer);if(rec!==r)return;const why=err;rec=null;try{r.abort()}catch{}if(m.isConnected){m.textContent=label;m.classList.remove("live")}if(view!=="speak")return;
+    if(heard.trim())translate(heard);else if(why!=="aborted"||r.stopped)trMsg(why==="not-allowed"||why==="service-not-allowed"?"The microphone is blocked. Allow it for this app in your phone’s settings.":why==="network"?"Listening needs internet. You can type instead.":"I did not hear anything. Try again, or tap the box and use the microphone on your keyboard, then tap Translate.")};
+  r.onend=()=>r.finish();wait(30000);
+  try{r.start()}catch{clearTimeout(timer);rec=null;m.textContent=label;m.classList.remove("live");trMsg("The microphone did not start. You can type instead.")}}
 
 /* ---- moving data between phones: a text code, never uploaded ---- */
 const pack=o=>"JT1:"+btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join(""));
